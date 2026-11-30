@@ -47,14 +47,21 @@ trap 'rm -rf "$TRAVAIL"' EXIT
 _reessayer() {
     local description="$1"
     shift
-    local tentative
+    local tentative journal="$TRAVAIL/derniere-commande.log" detail
     for tentative in 1 2 3; do
-        if "$@"; then
+        if "$@" 2>&1 | tee "$journal"; then
             return 0
         fi
         echo "  tentative ${tentative}/3 échouée : ${description}" >&2
         sleep $((tentative * 5))
     done
+    # GitHub annotations surface the actionable tail even where job-log
+    # downloads are unavailable to the operator running this pre-flight.
+    detail="$(tail -n 8 "$journal" | tr '\n' ' ' | cut -c 1-700)"
+    detail="${detail//'%'/'%25'}"
+    detail="${detail//$'\r'/'%0D'}"
+    detail="${detail//$'\n'/'%0A'}"
+    echo "::error title=MinIO build failed (${description})::${detail}" >&2
     return 1
 }
 
