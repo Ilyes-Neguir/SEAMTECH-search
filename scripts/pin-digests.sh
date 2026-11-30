@@ -74,8 +74,9 @@ for line in Path(sys.argv[1]).read_text().splitlines():
     image, digest = line.split("\t", 1)
     pins[image] = digest
 
-# Include every Dockerfile, Compose file, and workflow file that directly pulls
-# the same upstream service images. MinIO itself is built locally from source;
+# Include every Dockerfile and Compose file. CI service images are not build
+# bases; their versions are separately scanned in the CI workflow. MinIO itself
+# is built locally from source;
 # its two upstream build stages are pinned above, not its non-existent registry
 # release image.
 files = [
@@ -83,8 +84,6 @@ files = [
     Path("frontend/Dockerfile"),
     Path("docker-compose.yml"),
     Path("docker-compose.prod.yml"),
-    *sorted(Path(".github/workflows").glob("*.yml")),
-    *sorted(Path(".github/workflows").glob("*.yaml")),
     Path("scripts/construire_image_minio.sh"),
 ]
 seen: dict[str, int] = {image: 0 for image in pins}

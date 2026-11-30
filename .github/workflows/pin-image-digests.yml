@@ -11,10 +11,9 @@ on:
       - "scripts/pin-digests.sh"
       - ".github/workflows/pin-image-digests.yml"
 
-# Updating Dockerfile/Compose references also changes CI workflow YAML; GitHub
-# requires the workflow-update permission for that commit, so the updater needs
-# the full repository write token only on this tightly scoped workflow.
-permissions: write-all
+permissions:
+  contents: write
+  actions: write
 
 concurrency:
   group: pin-image-digests-${{ github.ref }}
@@ -39,7 +38,7 @@ jobs:
         run: |
           set -euo pipefail
           git add Dockerfile frontend/Dockerfile docker-compose.yml docker-compose.prod.yml \
-            .github/workflows scripts/construire_image_minio.sh deploy/image-digests.json
+            scripts/construire_image_minio.sh deploy/image-digests.json
           if git diff --cached --quiet; then
             echo "changed=false" >> "$GITHUB_OUTPUT"
             echo "Image pins already match the current registry manifests." | tee -a "$GITHUB_STEP_SUMMARY"
