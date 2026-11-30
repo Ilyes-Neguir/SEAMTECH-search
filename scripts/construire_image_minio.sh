@@ -88,6 +88,8 @@ RUN for module in /src/minio /src/mc; do \
         -require=github.com/prometheus/prometheus@v0.311.3 \
         -require=github.com/klauspost/compress@v1.18.7; \
       go mod tidy; \
+      go get ./cmd; \
+      go mod tidy; \
     done
 RUN cd /src/minio && CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH go build -tags kqueue -trimpath -o /out/minio .
 RUN cd /src/mc && CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH go build -tags kqueue -trimpath -o /out/mc .
