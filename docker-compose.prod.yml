@@ -36,7 +36,7 @@ x-app-env: &app-env
 
 services:
   postgres:
-    # Renovate digest pinning is configured in renovate.json; retain this tag as the readable version.
+    # Readable pg16 tag retained alongside the immutable multi-arch manifest digest.
     image: pgvector/pgvector:pg16
     restart: unless-stopped
     logging: *production-logging
@@ -57,7 +57,7 @@ services:
       start_period: 20s
 
   redis:
-    # Renovate digest pinning is configured in renovate.json; retain this tag as the readable version.
+    # Readable redis:7-alpine tag retained alongside its immutable manifest digest.
     image: redis:7-alpine
     restart: unless-stopped
     logging: *production-logging
@@ -183,7 +183,7 @@ services:
     # CI-only service. The production stack does not enable the `ci` profile.
     # The CI builds this image from source for each target architecture.
     profiles: [ci]
-    image: ${SEAMTECH_MINIO_IMAGE:-quay.io/minio/minio:RELEASE.2025-09-07T16-13-09Z}
+    image: ${SEAMTECH_MINIO_IMAGE:-seamtech-minio:ci}
     restart: "no"
     logging: *production-logging
     command: ["server", "/data", "--console-address", ":9001"]

@@ -1,0 +1,71 @@
+name: Pin image digests
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: write
+
+concurrency:
+  group: pin-image-digests-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  pin-and-verify:
+    name: Resolve multi-arch image digests and verify deployment
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.ref_name }}
+          fetch-depth: 0
+      - uses: docker/setup-qemu-action@v4
+      - uses: docker/setup-buildx-action@v4
+      - name: Resolve and pin every upstream image digest
+        run: bash scripts/pin-digests.sh
+      - name: Commit digest pins to the selected branch
+        id: commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add Dockerfile frontend/Dockerfile docker-compose.yml docker-compose.prod.yml \
+            .github/workflows scripts/construire_image_minio.sh deploy/image-digests.json
+          if git diff --cached --quiet; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+            echo "Image pins already match current registry manifests."
+            exit 0
+          fi
+          git commit -m "build(images): pin verified multi-arch digests"
+          git push origin "HEAD:${GITHUB_REF_NAME}"
+          echo "changed=true" >> "$GITHUB_OUTPUT"
+          echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+      - name: Trigger CI for the pinned revision
+        if: steps.commit.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run ci.yml --ref "${GITHUB_REF_NAME}"
+      - name: Wait for pinned-revision CI
+        if: steps.commit.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PINNED_SHA: ${{ steps.commit.outputs.sha }}
+        run: |
+          set -euo pipefail
+          run_id=""
+          for _ in $(seq 1 90); do
+            run_id="$(gh run list --workflow ci.yml --branch "${GITHUB_REF_NAME}" --limit 30 \
+              --json databaseId,headSha --jq ".[] | select(.headSha == \"${PINNED_SHA}\") | .databaseId" | head -n1)"
+            if [[ -n "$run_id" ]]; then break; fi
+            sleep 2
+          done
+          if [[ -z "$run_id" ]]; then
+            echo "CI run for pinned SHA ${PINNED_SHA} was not created" >&2
+            exit 1
+          fi
+          echo "Following CI run ${run_id} for ${PINNED_SHA}"
+          gh run watch "$run_id" --exit-status

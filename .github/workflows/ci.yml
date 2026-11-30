@@ -879,7 +879,7 @@ jobs:
       COMPOSE_PROFILES: ci
       SEAMTECH_BACKEND_IMAGE: seamtech-search:ci-${{ matrix.platform == 'linux/arm64' && 'arm64' || 'amd64' }}
       SEAMTECH_FRONTEND_IMAGE: seamtech-frontend:ci-${{ matrix.platform == 'linux/arm64' && 'arm64' || 'amd64' }}
-      SEAMTECH_MINIO_IMAGE: quay.io/minio/minio:RELEASE.2025-09-07T16-13-09Z
+      SEAMTECH_MINIO_IMAGE: seamtech-minio:ci
       SEAMTECH_PRODUCTION: "true"
       POSTGRES_PASSWORD: ci-postgres-password
       REDIS_PASSWORD: ci-redis-password
@@ -931,7 +931,7 @@ jobs:
           docker buildx build --platform "${{ matrix.platform }}" --load \
             -t "$SEAMTECH_FRONTEND_IMAGE" frontend/
       - name: Build local MinIO for the requested architecture
-        run: MINIO_PLATFORM="${{ matrix.platform }}" bash scripts/construire_image_minio.sh
+        run: MINIO_PLATFORM="${{ matrix.platform }}" MINIO_IMAGE="$SEAMTECH_MINIO_IMAGE" bash scripts/construire_image_minio.sh
       - name: Pull runtime base images for the requested architecture
         run: |
           docker pull --platform "${{ matrix.platform }}" pgvector/pgvector:pg16
@@ -2666,7 +2666,7 @@ jobs:
         # Idem job integration : plus aucun registre ne publie MinIO
         # (quay.io supprimé le 2026-09-24, docker.io retiré le 2026-09-11,
         # dl.min.io 410 Gone). scripts/construire_image_minio.sh reconstruit
-        # quay.io/minio/minio:RELEASE.2025-09-07T16-13-09Z depuis les sources
+        # seamtech-minio:local depuis les sources
         # officielles archivées du même tag (minio + mc).
         run: bash scripts/construire_image_minio.sh
       - name: Start MinIO (bucket hors-site réel)
@@ -2674,7 +2674,7 @@ jobs:
           docker run -d --name minio -p 9000:9000 \
             -e MINIO_ROOT_USER=minioadmin \
             -e MINIO_ROOT_PASSWORD=minioadmin123 \
-            quay.io/minio/minio:RELEASE.2025-09-07T16-13-09Z server /data
+            seamtech-minio:local server /data
           python - << 'PY'
           import sys
           import time
@@ -3035,7 +3035,7 @@ jobs:
             -p 127.0.0.1:9000:9000 -p 127.0.0.1:9001:9001 \
             -e MINIO_ROOT_USER="$MINIO_ROOT_USER" \
             -e MINIO_ROOT_PASSWORD="$MINIO_ROOT_PASSWORD" \
-            quay.io/minio/minio:RELEASE.2025-09-07T16-13-09Z server /data
+            seamtech-minio:local server /data
           for _ in $(seq 1 30); do
             if curl -sf http://127.0.0.1:9000/minio/health/live >/dev/null; then break; fi
             sleep 1
@@ -3496,7 +3496,7 @@ jobs:
           docker run -d --name minio -p 9000:9000 \
             -e MINIO_ROOT_USER=minioadmin \
             -e MINIO_ROOT_PASSWORD=minioadmin123 \
-            quay.io/minio/minio:RELEASE.2025-09-07T16-13-09Z server /data
+            seamtech-minio:local server /data
           python - << 'PY'
           import sys
           import time

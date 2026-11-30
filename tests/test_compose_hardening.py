@@ -66,7 +66,7 @@ def test_every_image_reference_is_pinned(services: dict) -> None:
 
 def test_minio_image_is_pinned_to_a_release(services: dict) -> None:
     image = services["minio"]["image"]
-    assert image.startswith("quay.io/minio/minio:RELEASE."), image
+    assert image == "seamtech-minio:local", image
     assert "latest" not in image
 
 

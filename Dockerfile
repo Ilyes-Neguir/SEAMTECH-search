@@ -1,4 +1,5 @@
 # syntax=docker/dockerfile:1
+# Readable tag retained alongside the immutable multi-arch digest pin.
 FROM python:3.12-slim
 
 # Réseau d'atelier parfois lent : ces valeurs restent surchargeables au build

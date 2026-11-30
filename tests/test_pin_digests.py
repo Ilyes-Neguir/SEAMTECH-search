@@ -1,0 +1,30 @@
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def test_digest_pinner_refuses_single_arch_and_requires_both_platforms() -> None:
+    script = (ROOT / "scripts/pin-digests.sh").read_text(encoding="utf-8")
+    assert "docker buildx imagetools inspect --raw" in script
+    assert "application/vnd.oci.image.index.v1+json" in script
+    assert "application/vnd.docker.distribution.manifest.list.v2+json" in script
+    assert '("linux", "amd64")' in script
+    assert '("linux", "arm64")' in script
+
+
+def test_digest_workflow_pushes_pins_and_waits_for_ci_on_selected_branch() -> None:
+    workflow = (ROOT / ".github/workflows/pin-image-digests.yml").read_text(encoding="utf-8")
+    assert "workflow_dispatch:" in workflow
+    assert "contents: write" in workflow
+    assert 'git push origin "HEAD:${GITHUB_REF_NAME}"' in workflow
+    assert "gh workflow run ci.yml --ref" in workflow
+    assert 'gh run watch "$run_id" --exit-status' in workflow
+
+
+def test_local_docker_desktop_verifier_does_not_delete_volumes() -> None:
+    script = (ROOT / "deploy/verify-local.sh").read_text(encoding="utf-8")
+    assert "scripts/construire_image_minio.sh" in script
+    assert "scripts/provisionner_stockage.sh" in script
+    assert "docker compose up -d --build" in script
+    assert "docker compose down -v" not in script
+    assert "api/health" in script

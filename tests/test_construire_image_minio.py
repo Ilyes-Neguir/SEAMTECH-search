@@ -4,10 +4,9 @@ Contexte : depuis le 2026-09-24 plus aucun registre ne publie MinIO
 (quay.io/minio/minio supprimé, docker.io/minio/minio retiré le 2026-09-11,
 dl.min.io « 410 Gone »). La CI (integration, sauvegarde) et le démarrage
 local s'appuient sur une image reconstruite depuis les sources officielles
-archivées. Ces tests protègent le contrat de reconstruction : même tag que
-compose, alias « local » pour le healthcheck `mc ready local`, sources
-officielles clonées aux tags, et build CI présent AVANT les étapes qui
-consomment l'image.
+archivées. Ces tests protègent le contrat de reconstruction : image locale `seamtech-minio:local`
+utilisée par Compose, alias « local » pour le healthcheck `mc ready local`, sources
+officielles clonées aux tags, et build CI présent AVANT les étapes qui consomment l'image.
 """
 
 from __future__ import annotations
@@ -42,10 +41,9 @@ def test_tag_script_identique_au_tag_compose() -> None:
     tirer une image non validée à l'exécution.
     """
     tag_script = re.search(r'MINIO_TAG:-([^}]+)', _script())
-    tag_compose = re.search(r"image:\s*quay\.io/minio/minio:(\S+)", _compose())
     assert tag_script is not None, "épingle MINIO_TAG absente du script"
-    assert tag_compose is not None, "épingle image absente de docker-compose.yml"
-    assert tag_script.group(1) == tag_compose.group(1)
+    assert "image: seamtech-minio:local" in _compose()
+    assert "MINIO_IMAGE:-seamtech-minio:local" in _script()
 
 
 def test_tags_au_format_release_verifie() -> None:

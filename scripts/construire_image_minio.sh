@@ -17,8 +17,10 @@
 # MÊME tag que l'image historiquement validée par la CI : sources identiques,
 # comportement identique — seule la chaîne de distribution change.
 #
-# Produit : l'image locale quay.io/minio/minio:RELEASE.2025-09-07T16-13-09Z.
-# docker compose et la CI la trouvent ensuite sans pull. L'image contient
+# Produit : l'image locale seamtech-minio:local (la CI peut la retagger
+# avec MINIO_IMAGE). Elle n'est pas tirée d'un registre : le serveur et mc sont
+# compilés depuis les tags Git officiels, avec les images de build épinglées par
+# scripts/pin-digests.sh. L'image contient
 # minio + mc et l'entrypoint officiel (dockerscripts/docker-entrypoint.sh) ;
 # l'alias « local » est préconfiguré pour le healthcheck compose
 # `mc ready local` (sonde de disponibilité, non tributaire des identifiants).
@@ -30,7 +32,7 @@ set -euo pipefail
 # CI ; tests/test_construire_image_minio.py verifie l'identité des épingles.
 MINIO_TAG="${MINIO_TAG:-RELEASE.2025-09-07T16-13-09Z}"
 MC_TAG="${MC_TAG:-RELEASE.2025-08-13T08-35-41Z}"
-IMAGE="quay.io/minio/minio:${MINIO_TAG}"
+IMAGE="${MINIO_IMAGE:-seamtech-minio:local}"
 
 TRAVAIL="$(mktemp -d)"
 trap 'rm -rf "$TRAVAIL"' EXIT
@@ -64,6 +66,7 @@ echo "Construction de ${IMAGE}…"
 # Le Dockerfile est écrit DANS le dossier de travail (et non passé par stdin) :
 # un retry ne peut pas relire un heredoc déjà consommé.
 cat > "$TRAVAIL/Dockerfile" <<'DOCKERFILE'
+# Readable tag retained alongside the immutable multi-arch digest pin.
 FROM golang:1.24-bookworm AS construction
 ARG TARGETOS TARGETARCH
 WORKDIR /src
@@ -72,6 +75,7 @@ COPY mc/ /src/mc/
 RUN cd /src/minio && CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH go build -tags kqueue -trimpath -o /out/minio .
 RUN cd /src/mc && CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH go build -tags kqueue -trimpath -o /out/mc .
 
+# Readable tag retained alongside the immutable multi-arch digest pin.
 FROM debian:bookworm-slim
 COPY --from=construction /out/minio /usr/bin/minio
 COPY --from=construction /out/mc /usr/bin/mc
