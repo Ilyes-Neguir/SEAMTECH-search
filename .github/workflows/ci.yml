@@ -886,8 +886,11 @@ jobs:
       SEAMTECH_BACKUP_BUCKET: seamtech-backups
       SEAMTECH_S3_ACCESS_KEY: seamtech-app-ci
       SEAMTECH_S3_SECRET_KEY: ci-app-secret-not-for-production
+      SEAMTECH_BACKUP_ENDPOINT_URL: http://minio:9000
+      SEAMTECH_BACKUP_REGION: us-east-1
       SEAMTECH_BACKUP_ACCESS_KEY: seamtech-sauvegarde-ci
       SEAMTECH_BACKUP_SECRET_KEY: ci-backup-secret-not-for-production
+      SEAMTECH_BACKUP_ENCRYPTION_KEY: ci-encryption-key-never-used-for-real-data-2026
       # Racine servie du corpus de la preuve. Elle doit être ACCESSIBLE EN
       # ÉCRITURE, et c'est toute la raison de ce choix : `sample_data` est
       # monté en lecture seule, or la preuve doit pouvoir RETIRER le fichier
@@ -2485,8 +2488,11 @@ jobs:
       SEAMTECH_S3_BUCKET: seamtech-backups
       SEAMTECH_S3_ACCESS_KEY: seamtech-sauvegarde-ci
       SEAMTECH_S3_SECRET_KEY: ci-backup-secret-not-for-production
+      SEAMTECH_BACKUP_ENDPOINT_URL: http://minio:9000
+      SEAMTECH_BACKUP_REGION: us-east-1
       SEAMTECH_BACKUP_ACCESS_KEY: seamtech-sauvegarde-ci
       SEAMTECH_BACKUP_SECRET_KEY: ci-backup-secret-not-for-production
+      SEAMTECH_BACKUP_ENCRYPTION_KEY: ci-encryption-key-never-used-for-real-data-2026
       SEAMTECH_BACKUP_BUCKET: seamtech-backups
       # MinIO tourne ici en `docker run` (pas compose) : le provisionnement doit
       # viser ce conteneur nommé.
@@ -3299,8 +3305,11 @@ jobs:
       # de l'administrateur MinIO.
       SEAMTECH_S3_ACCESS_KEY: seamtech-app-ci
       SEAMTECH_S3_SECRET_KEY: ci-app-secret-not-for-production
+      SEAMTECH_BACKUP_ENDPOINT_URL: http://minio:9000
+      SEAMTECH_BACKUP_REGION: us-east-1
       SEAMTECH_BACKUP_ACCESS_KEY: seamtech-sauvegarde-ci
       SEAMTECH_BACKUP_SECRET_KEY: ci-backup-secret-not-for-production
+      SEAMTECH_BACKUP_ENCRYPTION_KEY: ci-encryption-key-never-used-for-real-data-2026
       SEAMTECH_BACKUP_BUCKET: seamtech-backups
       # MinIO en `docker run` ici : provisionnement via conteneur nommé.
       SEAMTECH_MINIO_CONTAINER: minio

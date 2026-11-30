@@ -51,7 +51,7 @@ logger = logging.getLogger(__name__)
 
 INTERVALLE_HEURES_DEFAUT = 24.0
 VERIFICATION_MINUTES_DEFAUT = 60.0
-RETENTION_DEFAUT = 5
+RETENTION_DEFAUT = 7
 
 
 def sauvegarde_due(config: AppConfig, intervalle_heures: float) -> bool:

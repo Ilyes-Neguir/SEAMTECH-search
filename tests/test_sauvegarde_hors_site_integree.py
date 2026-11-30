@@ -8,6 +8,7 @@ import pytest
 
 from seamtech_search import sauvegarde
 from seamtech_search.indexer import SearchIndex
+from seamtech_search.sauvegarde_chiffree import EncryptedBackupClient
 from tests.conftest import _creer_base_jetable, _supprimer_base_jetable
 from tests.test_sauvegarde_unites import S3EnMemoire
 
@@ -21,7 +22,9 @@ def test_base_et_piece_restaures_depuis_stockage_simule(tmp_path: Path, monkeypa
     nom_cible = f'{nom}_cible'
     url_cible = sauvegarde._remplacer_nom_base(url, nom_cible)
     index = SearchIndex(tmp_path / 'unused.db', url)
-    client = S3EnMemoire()
+    cle_chiffrement = "une-cle-de-test-pour-la-restauration-32-caracteres"
+    monkeypatch.setenv("SEAMTECH_BACKUP_ENCRYPTION_KEY", cle_chiffrement)
+    client = EncryptedBackupClient(S3EnMemoire(), cle_chiffrement)
     try:
         index.initialize()
         index.run_migrations()
