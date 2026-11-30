@@ -2,6 +2,12 @@ name: Pin image digests
 
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - "arena/**"
+    paths:
+      - "scripts/pin-digests.sh"
+      - ".github/workflows/pin-image-digests.yml"
 
 permissions:
   contents: write
