@@ -49,6 +49,10 @@ jobs:
             exit 0
           fi
           git commit -m "build(images): pin verified multi-arch digests"
+          # Another human/agent push may have advanced the branch while this
+          # runner resolved registries; fast-forward our generated commit first.
+          git fetch origin "${GITHUB_REF_NAME}"
+          git rebase "origin/${GITHUB_REF_NAME}"
           git push origin "HEAD:${GITHUB_REF_NAME}"
           echo "changed=true" >> "$GITHUB_OUTPUT"
           echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
