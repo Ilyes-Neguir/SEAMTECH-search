@@ -74,7 +74,7 @@ echo "Construction de ${IMAGE}…"
 # un retry ne peut pas relire un heredoc déjà consommé.
 cat > "$TRAVAIL/Dockerfile" <<'DOCKERFILE'
 # Readable tag retained alongside the immutable multi-arch digest pin.
-FROM golang:1.25-bookworm AS construction
+FROM golang:1.25-bookworm@sha256:3b4a11519ad929d1e1d261a12cff056f0c85b735253d7d861346b9c6f8b36437 AS construction
 ARG TARGETOS TARGETARCH
 WORKDIR /src
 COPY minio/ /src/minio/
