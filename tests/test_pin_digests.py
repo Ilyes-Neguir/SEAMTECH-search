@@ -17,11 +17,12 @@ def test_digest_workflow_pushes_pins_and_waits_for_ci_on_selected_branch() -> No
     assert "workflow_dispatch:" in workflow
     assert "contents: write" in workflow
     assert ".github/workflows scripts/construire_image_minio.sh" not in workflow
-    assert 'git fetch origin "${GITHUB_REF_NAME}"' in workflow
-    assert 'git rebase "origin/${GITHUB_REF_NAME}"' in workflow
-    assert 'git push origin "HEAD:${GITHUB_REF_NAME}"' in workflow
+    assert 'git fetch origin "$TARGET_BRANCH"' in workflow
+    assert 'git rebase "origin/$TARGET_BRANCH"' in workflow
+    assert 'git push --porcelain origin "HEAD:$TARGET_BRANCH"' in workflow
     assert "gh workflow run ci.yml --ref" in workflow
     assert 'gh run watch "$run_id" --exit-status' in workflow
+    assert "workflow_dispatch:" in (ROOT / ".github/workflows/ci.yml").read_text(encoding="utf-8")
 
 
 def test_local_docker_desktop_verifier_does_not_delete_volumes() -> None:

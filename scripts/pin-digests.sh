@@ -90,13 +90,18 @@ seen: dict[str, int] = {image: 0 for image in pins}
 for relative in files:
     path = root / relative
     text = path.read_text(encoding="utf-8")
-    updated = text
-    for image, digest in pins.items():
-        # Idempotent: replace a tag whether it is currently unpinned or already
-        # pinned. Do not match a longer tag or a different registry/repository.
-        pattern = re.compile(re.escape(image) + r"(?![A-Za-z0-9_.-])(?:@sha256:[0-9a-f]{64})?")
-        updated, count = pattern.subn(f"{image}@{digest}", updated)
-        seen[image] += count
+    lines = text.splitlines(keepends=True)
+    for index, line in enumerate(lines):
+        # Keep human-readable tag comments intact; only actual Dockerfile,
+        # Compose, and embedded Dockerfile references receive digest suffixes.
+        if line.lstrip().startswith("#"):
+            continue
+        for image, digest in pins.items():
+            # Idempotent: replace a tag whether unpinned or already pinned.
+            pattern = re.compile(re.escape(image) + r"(?![A-Za-z0-9_.-])(?:@sha256:[0-9a-f]{64})?")
+            lines[index], count = pattern.subn(f"{image}@{digest}", lines[index])
+            seen[image] += count
+    updated = "".join(lines)
     if updated != text:
         path.write_text(updated, encoding="utf-8", newline="")
 

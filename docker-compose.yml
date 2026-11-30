@@ -91,7 +91,7 @@ services:
       start_period: 15s
 
   redis:
-    # Readable redis:7-alpine@sha256:7f7d30b7fdd09467bac58198a1f166dd69789d348d4fe859cccb20e0cf287fbe tag retained with its immutable manifest digest.
+    # Readable redis:7-alpine tag retained with its immutable manifest digest.
     image: redis:7-alpine@sha256:7f7d30b7fdd09467bac58198a1f166dd69789d348d4fe859cccb20e0cf287fbe
     restart: unless-stopped
     logging: *default-logging

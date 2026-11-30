@@ -13,7 +13,7 @@ ENV PYTHONUNBUFFERED=1
 ENV PIP_DISABLE_PIP_VERSION_CHECK=1
 
 # Majeure du client PostgreSQL : ELLE DOIT ÊTRE CELLE DU SERVEUR
-# (docker-compose.yml → `pgvector/pgvector:pg16@sha256:484e838076e04939d27d3e176e91c86eea96236126023be8d3059761122e579f`), pas « au moins » la sienne.
+# (docker-compose.yml → `pgvector/pgvector:pg16`), pas « au moins » la sienne.
 ARG PG_MAJEURE=16
 
 WORKDIR /app
