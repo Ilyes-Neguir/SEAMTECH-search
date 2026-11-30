@@ -74,7 +74,7 @@ echo "Construction de ${IMAGE}…"
 # un retry ne peut pas relire un heredoc déjà consommé.
 cat > "$TRAVAIL/Dockerfile" <<'DOCKERFILE'
 # Readable tag retained alongside the immutable multi-arch digest pin.
-FROM golang:1.24-bookworm@sha256:1a6d4452c65dea36aac2e2d606b01b4a029ec90cc1ae53890540ce6173ea77ac AS construction
+FROM golang:1.25-bookworm AS construction
 ARG TARGETOS TARGETARCH
 WORKDIR /src
 COPY minio/ /src/minio/
@@ -84,8 +84,8 @@ COPY mc/ /src/mc/
 RUN for module in /src/minio /src/mc; do \
       cd "$module"; \
       go mod edit \
-        -require=golang.org/x/crypto@v0.43.0 \
-        -require=github.com/prometheus/prometheus@v0.305.2 \
+        -require=golang.org/x/crypto@v0.52.0 \
+        -require=github.com/prometheus/prometheus@v0.311.3 \
         -require=github.com/klauspost/compress@v1.18.7; \
       go mod tidy; \
     done
