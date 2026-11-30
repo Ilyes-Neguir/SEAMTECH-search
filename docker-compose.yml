@@ -421,7 +421,8 @@ services:
       # operator password; SEAMTECH_SESSION_SECRET signs the httpOnly session
       # cookie. Both are required — with no password configured the login
       # endpoint fails closed (503) rather than letting everyone in.
-      SEAMTECH_UI_PASSWORD: ${SEAMTECH_UI_PASSWORD:?Set SEAMTECH_UI_PASSWORD in the environment}
+      # Empty means the shared rescue login is disabled; named accounts remain available.
+      SEAMTECH_UI_PASSWORD: ${SEAMTECH_UI_PASSWORD:-}
       SEAMTECH_SESSION_SECRET: ${SEAMTECH_SESSION_SECRET:?Set SEAMTECH_SESSION_SECRET in the environment}
       # Doit refléter le backend (web) : si false, le bouton « Créer un compte »
       # est masqué sur /login (sinon l'utilisateur clique et reçoit un 403).

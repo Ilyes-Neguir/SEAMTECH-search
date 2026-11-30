@@ -476,6 +476,9 @@ def exiger_secrets_production(config: AppConfig) -> None:
     logs`), un service ouvert avec des secrets publics ne se voit pas.
     """
     problemes: list[str] = []
+    mode_production = os.environ.get("SEAMTECH_PRODUCTION", "").strip().lower() in {"1", "true", "yes"}
+    if mode_production and not config.allowed_hosts:
+        problemes.append("SEAMTECH_ALLOWED_HOSTS absent ou vide en mode production")
     if config.auth_token is None:
         if config.host not in _HOTES_LOOPBACK:
             problemes.append("auth_token absent alors que host n'est pas en loopback")

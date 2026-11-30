@@ -2,7 +2,18 @@ from pathlib import Path
 
 import pytest
 
-from seamtech_search.config import AppConfig, default_config_path
+from seamtech_search.config import AppConfig, default_config_path, exiger_secrets_production
+
+
+def test_production_requires_nonempty_allowed_hosts(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    config = AppConfig(root_paths=[tmp_path], host="0.0.0.0", allow_network_access=True,
+                       behind_tls_proxy=True, auth_token="long-enough-auth-token")
+    monkeypatch.setenv("SEAMTECH_PRODUCTION", "true")
+    with pytest.raises(ValueError, match="SEAMTECH_ALLOWED_HOSTS"):
+        exiger_secrets_production(config)
+
+    config.allowed_hosts = ["app.example.test"]
+    exiger_secrets_production(config)
 
 
 def test_default_config_path_prefers_project_config_directory(tmp_path: Path) -> None:
