@@ -12,7 +12,7 @@ services:
     # requise par la couche métier « fiches » (migration 006). unaccent reste
     # disponible (contrib inclus dans l'image).
     # Readable pg16 tag retained with the immutable multi-arch digest pin.
-    image: pgvector/pgvector:pg16
+    image: pgvector/pgvector:pg16@sha256:484e838076e04939d27d3e176e91c86eea96236126023be8d3059761122e579f
     restart: unless-stopped
     logging: *default-logging
     environment:
@@ -91,8 +91,8 @@ services:
       start_period: 15s
 
   redis:
-    # Readable redis:7-alpine tag retained with its immutable manifest digest.
-    image: redis:7-alpine
+    # Readable redis:7-alpine@sha256:7f7d30b7fdd09467bac58198a1f166dd69789d348d4fe859cccb20e0cf287fbe tag retained with its immutable manifest digest.
+    image: redis:7-alpine@sha256:7f7d30b7fdd09467bac58198a1f166dd69789d348d4fe859cccb20e0cf287fbe
     restart: unless-stopped
     logging: *default-logging
     # Persistance RÉELLE et non « au mieux » : AOF activé avec fsync toutes les

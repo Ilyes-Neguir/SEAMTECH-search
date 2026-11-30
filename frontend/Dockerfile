@@ -2,15 +2,15 @@
 
 # ---- deps: install dependencies with pnpm (uses the committed lockfile) ----
 # Readable tag retained alongside the immutable multi-arch digest pin.
-FROM node:22-alpine AS deps
+FROM node:22-alpine@sha256:1314fb30ec37592d5845e5a160d522c0e680972aa534549940b8d73bde88481a AS deps
 WORKDIR /app
 RUN corepack enable
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 RUN pnpm install --frozen-lockfile
 
 # ---- builder: compile the production Next.js build ----
-# Same readable node:22-alpine tag and manifest digest as the deps stage.
-FROM node:22-alpine AS builder
+# Same readable node:22-alpine@sha256:1314fb30ec37592d5845e5a160d522c0e680972aa534549940b8d73bde88481a tag and manifest digest as the deps stage.
+FROM node:22-alpine@sha256:1314fb30ec37592d5845e5a160d522c0e680972aa534549940b8d73bde88481a AS builder
 WORKDIR /app
 RUN corepack enable
 COPY --from=deps /app/node_modules ./node_modules
@@ -20,8 +20,8 @@ ENV NEXT_TELEMETRY_DISABLED=1
 RUN pnpm build
 
 # ---- runner: minimal runtime image, no build tooling or dev deps ----
-# Same readable node:22-alpine tag and manifest digest as the deps stage.
-FROM node:22-alpine AS runner
+# Same readable node:22-alpine@sha256:1314fb30ec37592d5845e5a160d522c0e680972aa534549940b8d73bde88481a tag and manifest digest as the deps stage.
+FROM node:22-alpine@sha256:1314fb30ec37592d5845e5a160d522c0e680972aa534549940b8d73bde88481a AS runner
 WORKDIR /app
 ENV NODE_ENV=production
 ENV NEXT_TELEMETRY_DISABLED=1

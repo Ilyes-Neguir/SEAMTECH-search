@@ -67,7 +67,7 @@ echo "Construction de ${IMAGE}…"
 # un retry ne peut pas relire un heredoc déjà consommé.
 cat > "$TRAVAIL/Dockerfile" <<'DOCKERFILE'
 # Readable tag retained alongside the immutable multi-arch digest pin.
-FROM golang:1.24-bookworm AS construction
+FROM golang:1.24-bookworm@sha256:1a6d4452c65dea36aac2e2d606b01b4a029ec90cc1ae53890540ce6173ea77ac AS construction
 ARG TARGETOS TARGETARCH
 WORKDIR /src
 COPY minio/ /src/minio/
@@ -76,7 +76,7 @@ RUN cd /src/minio && CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH go build -t
 RUN cd /src/mc && CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH go build -tags kqueue -trimpath -o /out/mc .
 
 # Readable tag retained alongside the immutable multi-arch digest pin.
-FROM debian:bookworm-slim
+FROM debian:bookworm-slim@sha256:e67eeead736ff7bbe258ef088bff683635c561b1fcfefad0806c1df4ab49ce0e
 COPY --from=construction /out/minio /usr/bin/minio
 COPY --from=construction /out/mc /usr/bin/mc
 COPY minio/dockerscripts/docker-entrypoint.sh /usr/bin/docker-entrypoint.sh
