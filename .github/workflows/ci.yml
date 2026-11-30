@@ -943,10 +943,48 @@ jobs:
       - name: Scan every production image with Trivy (fix-available HIGH/CRITICAL)
         run: |
           set -euo pipefail
+          result=0
           for image in "$SEAMTECH_BACKEND_IMAGE" "$SEAMTECH_FRONTEND_IMAGE" \
               "$SEAMTECH_MINIO_IMAGE" pgvector/pgvector:pg16 redis:7-alpine; do
-            trivy image --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 "$image"
+            report="/tmp/trivy-$(printf '%s' "$image" | tr '/:@' '___').json"
+            trivy image --severity HIGH,CRITICAL --ignore-unfixed --exit-code 0 --format json --output "$report" "$image"
+            if ! python - "$image" "$report" <<'PY'
+          import json
+          import sys
+          from pathlib import Path
+
+          image, filename = sys.argv[1:]
+          document = json.loads(Path(filename).read_text(encoding="utf-8"))
+          findings = []
+          for result in document.get("Results") or []:
+              for item in result.get("Vulnerabilities") or []:
+                  if item.get("Severity") in {"HIGH", "CRITICAL"} and item.get("FixedVersion"):
+                      findings.append((item.get("VulnerabilityID", "unknown"),
+                                       item.get("PkgName", "unknown"),
+                                       item.get("InstalledVersion", "unknown"),
+                                       item.get("FixedVersion", "unknown"),
+                                       item.get("Severity", "unknown")))
+          summary = Path("/tmp/trivy-fixable-findings.md")
+          with summary.open("a", encoding="utf-8") as output:
+              if findings:
+                  output.write(f"\n### {image}\n\n| CVE | Package | Installed | Fix | Severity |\n|---|---|---|---|---|\n")
+              for cve, package, installed, fixed, severity in findings:
+                  row = f"{cve} | {package} | {installed} | {fixed} | {severity}"
+                  output.write(f"| {row} |\n")
+                  print(f"::error title=Trivy {image}::{row}")
+          if findings:
+              print(f"::error title=Trivy findings::{len(findings)} fixable HIGH/CRITICAL finding(s) in {image}")
+              raise SystemExit(1)
+          print(f"Trivy clean: {image}")
+          PY
+            then
+              result=1
+            fi
           done
+          if [[ -f /tmp/trivy-fixable-findings.md ]]; then
+            cat /tmp/trivy-fixable-findings.md >> "$GITHUB_STEP_SUMMARY"
+          fi
+          exit "$result"
       - name: Start production Compose and wait for healthchecks (amd64)
         if: matrix.platform == 'linux/amd64'
         run: |

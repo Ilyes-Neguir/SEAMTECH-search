@@ -1407,6 +1407,7 @@ def restaurer_complet(
     data_cible: Path | None = None,
     fichiers_cible: Path | None = None,
     client_s3=None,
+    client_sauvegarde=None,
     verifier_apres: bool = True,
     chemin_dump_local: Path | None = None,
 ) -> dict:
@@ -1430,7 +1431,10 @@ def restaurer_complet(
         candidat = Path(racine_sauvegarde) / manifeste["dump"]["fichier"]
         chemin_dump_local = candidat if candidat.is_file() else None
     rapport["base"] = restaurer(
-        base_cible_url, manifeste, chemin_dump_local=chemin_dump_local, client_s3=client_s3
+        base_cible_url,
+        manifeste,
+        chemin_dump_local=chemin_dump_local,
+        client_s3=client_sauvegarde if client_sauvegarde is not None else client_s3,
     )
     if data_cible is not None and (manifeste.get("data") or {}).get("copies"):
         rapport["data"] = restaurer_data(manifeste, Path(racine_sauvegarde), Path(data_cible))
@@ -2424,13 +2428,29 @@ def main(argv: list[str] | None = None) -> int:
             racine_bundle = Path(args.manifeste).parent if args.manifeste else None
             if racine_bundle is None:
                 raise SauvegardeError("restauration coordonnée : fournir --manifeste (bundle local)")
+            client_documents = None
+            if args.restaurer_objets:
+                from .config import AppConfig
+                from .storage import S3StorageClient
+
+                try:
+                    config_documents = AppConfig.load()
+                except FileNotFoundError as exc:
+                    raise SauvegardeError(
+                        "restauration coordonnée : configuration du bucket DOCUMENTS absente"
+                    ) from exc
+                client_documents = S3StorageClient(config=config_documents)
+                plan_objets = _plan_restaurer_objets(manifeste, racine_bundle)
+                _verifier_cles_client_objets(plan_objets, client_documents)
+                _verifier_publication_objets_exclusive(plan_objets, client_documents)
             rapport = restaurer_complet(
                 args.base_cible,
                 manifeste,
                 racine_bundle,
                 data_cible=Path(args.data_cible) if args.data_cible else None,
                 fichiers_cible=Path(args.fichiers_cible) if args.fichiers_cible else None,
-                client_s3=client if args.restaurer_objets else None,
+                client_s3=client_documents,
+                client_sauvegarde=client,
             )
             print(
                 json.dumps(
