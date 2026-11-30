@@ -11,10 +11,10 @@ on:
       - "scripts/pin-digests.sh"
       - ".github/workflows/pin-image-digests.yml"
 
-permissions:
-  contents: write
-  actions: write
-  workflows: write
+# Updating Dockerfile/Compose references also changes CI workflow YAML; GitHub
+# requires the workflow-update permission for that commit, so the updater needs
+# the full repository write token only on this tightly scoped workflow.
+permissions: write-all
 
 concurrency:
   group: pin-image-digests-${{ github.ref }}
