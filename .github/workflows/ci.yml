@@ -2638,7 +2638,7 @@ jobs:
       SEAMTECH_S3_BUCKET: seamtech-backups
       SEAMTECH_S3_ACCESS_KEY: seamtech-sauvegarde-ci
       SEAMTECH_S3_SECRET_KEY: ci-backup-secret-not-for-production
-      SEAMTECH_BACKUP_ENDPOINT_URL: http://minio:9000
+      SEAMTECH_BACKUP_ENDPOINT_URL: http://127.0.0.1:9000
       SEAMTECH_BACKUP_REGION: us-east-1
       SEAMTECH_BACKUP_ACCESS_KEY: seamtech-sauvegarde-ci
       SEAMTECH_BACKUP_SECRET_KEY: ci-backup-secret-not-for-production
@@ -2657,6 +2657,11 @@ jobs:
         run: |
           python -m pip install --upgrade pip
           pip install -r requirements-dev.txt
+      - name: Install GnuPG for encrypted-backup restore proof
+        run: |
+          sudo apt-get update -qq
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq gnupg
+          gpg --version
       - name: Build MinIO image from archived sources (registries gone)
         # Idem job integration : plus aucun registre ne publie MinIO
         # (quay.io supprimé le 2026-09-24, docker.io retiré le 2026-09-11,

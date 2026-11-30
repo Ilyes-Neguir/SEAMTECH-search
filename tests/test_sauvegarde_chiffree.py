@@ -1,3 +1,4 @@
+import sys
 from pathlib import Path
 
 import pytest
@@ -18,12 +19,39 @@ class FakeS3:
         return Path(destination_path)
 
 
-def test_upload_chiffre_et_pull_restitue_octets_identiques(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setenv("SEAMTECH_BACKUP_ENCRYPTION_KEY", "une-cle-factice-de-test-de-32-caracteres")
+@pytest.fixture()
+def fake_gpg(tmp_path: Path) -> Path:
+    """Small command double for the GPG CLI contract; actual GPG runs in Docker CI."""
+    executable = tmp_path / "fake-gpg"
+    executable.write_text(
+        f"#!{sys.executable}\n"
+        "import hashlib, hmac, pathlib, sys\n"
+        "args = sys.argv[1:]\n"
+        "output = pathlib.Path(args[args.index('--output') + 1])\n"
+        "source = pathlib.Path(args[-1])\n"
+        "key = sys.stdin.buffer.readline().rstrip(b'\\n')\n"
+        "raw = source.read_bytes()\n"
+        "def mask(data):\n"
+        "    return bytes(value ^ key[i % len(key)] for i, value in enumerate(data))\n"
+        "if '--decrypt' in args:\n"
+        "    if not raw.startswith(b'FAKE-GPG\\0') or len(raw) < 40: sys.exit(2)\n"
+        "    tag, payload = raw[9:41], raw[41:]\n"
+        "    if not hmac.compare_digest(tag, hmac.new(key, payload, hashlib.sha256).digest()): sys.exit(2)\n"
+        "    output.write_bytes(mask(payload))\n"
+        "else:\n"
+        "    payload = mask(raw)\n"
+        "    output.write_bytes(b'FAKE-GPG\\0' + hmac.new(key, payload, hashlib.sha256).digest() + payload)\n",
+        encoding="utf-8",
+    )
+    executable.chmod(0o700)
+    return executable
+
+
+def test_upload_chiffre_et_pull_restitue_octets_identiques(tmp_path: Path, fake_gpg: Path) -> None:
     source = tmp_path / "dump"
     source.write_bytes(b"contenu de sauvegarde confidentiel" * 200)
     brut = FakeS3()
-    client = EncryptedBackupClient(brut, "une-cle-factice-de-test-de-32-caracteres")
+    client = EncryptedBackupClient(brut, "une-cle-factice-de-test-de-32-caracteres", gpg=str(fake_gpg))
 
     client.upload_file(source, "backups/test.dump")
     assert brut.objets["backups/test.dump"] != source.read_bytes()
@@ -34,15 +62,14 @@ def test_upload_chiffre_et_pull_restitue_octets_identiques(tmp_path: Path, monke
     assert restaure.read_bytes() == source.read_bytes()
 
 
-def test_mauvaise_cle_refuse_le_dechiffrement(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setenv("SEAMTECH_BACKUP_ENCRYPTION_KEY", "mauvaise-cle-de-test-32-caracteres")
+def test_mauvaise_cle_refuse_le_dechiffrement(tmp_path: Path, fake_gpg: Path) -> None:
     brut = FakeS3()
-    client = EncryptedBackupClient(brut, "bonne-cle-de-test-32-caracteres-longue")
+    client = EncryptedBackupClient(brut, "bonne-cle-de-test-32-caracteres-longue", gpg=str(fake_gpg))
     source = tmp_path / "source"
     source.write_bytes(b"octets")
     client.upload_file(source, "cle")
 
-    mauvaise_cle = EncryptedBackupClient(brut, "autre-cle-de-test-32-caracteres-longue")
+    mauvaise_cle = EncryptedBackupClient(brut, "autre-cle-de-test-32-caracteres-longue", gpg=str(fake_gpg))
     with pytest.raises(BackupEncryptionError):
         mauvaise_cle.download_file("cle", tmp_path / "sortie")
 

@@ -1,13 +1,12 @@
-"""Chiffrement côté client des objets de sauvegarde avant leur transfert S3.
+"""Chiffrement GPG côté client des objets avant leur transfert S3.
 
-Le chiffrement utilise OpenSSL AES-256-CBC + PBKDF2. La clé est fournie par
-l'environnement ``SEAMTECH_BACKUP_ENCRYPTION_KEY`` et n'est jamais ajoutée au
-manifeste ni stockée dans le bucket. Le SHA-256 du contenu déchiffré, conservé
-dans le manifeste, est vérifié par les chemins de restauration existants.
+GPG utilise le format OpenPGP avec AES-256 et son contrôle d'intégrité. La clé
+est fournie à GPG par un pipe (jamais en argument de processus), n'est jamais
+ajoutée au manifeste ni stockée dans le bucket. Le SHA-256 du contenu
+déchiffré, conservé dans le manifeste, est aussi vérifié par la restauration.
 """
 from __future__ import annotations
 
-import os
 import subprocess
 import tempfile
 from pathlib import Path
@@ -21,24 +20,40 @@ class BackupEncryptionError(RuntimeError):
 class EncryptedBackupClient:
     """Décorateur S3 transparent qui chiffre les uploads et déchiffre les pulls."""
 
-    def __init__(self, client: Any, key: str, *, openssl: str = "openssl") -> None:
+    def __init__(self, client: Any, key: str, *, gpg: str = "gpg") -> None:
         if len(key.strip()) < 32:
             raise BackupEncryptionError("SEAMTECH_BACKUP_ENCRYPTION_KEY doit contenir au moins 32 caractères")
         self.client = client
         self.key = key
-        self.openssl = openssl
+        self.gpg = gpg
 
     def _run(self, source: Path, destination: Path, *, decrypt: bool) -> None:
         destination.parent.mkdir(parents=True, exist_ok=True)
-        commande = [self.openssl, "enc", "-d" if decrypt else "-e", "-aes-256-cbc", "-salt", "-pbkdf2",
-                    "-iter", "600000", "-pass", "env:SEAMTECH_BACKUP_ENCRYPTION_KEY",
-                    "-in", str(source), "-out", str(destination)]
-        environnement = os.environ.copy()
-        environnement["SEAMTECH_BACKUP_ENCRYPTION_KEY"] = self.key
+        commande = [
+            self.gpg,
+            "--batch",
+            "--yes",
+            "--pinentry-mode",
+            "loopback",
+            "--passphrase-fd",
+            "0",
+            "--no-symkey-cache",
+            "--output",
+            str(destination),
+            "--decrypt" if decrypt else "--symmetric",
+        ]
+        if not decrypt:
+            commande.extend(["--cipher-algo", "AES256"])
+        commande.append(str(source))
         try:
-            resultat = subprocess.run(commande, capture_output=True, check=False, env=environnement)
+            resultat = subprocess.run(
+                commande,
+                input=self.key.encode("utf-8") + b"\n",
+                capture_output=True,
+                check=False,
+            )
         except OSError as exc:
-            raise BackupEncryptionError(f"OpenSSL indisponible ({type(exc).__name__})") from None
+            raise BackupEncryptionError(f"GPG indisponible ({type(exc).__name__})") from None
         if resultat.returncode:
             destination.unlink(missing_ok=True)
             raise BackupEncryptionError("Objet de sauvegarde chiffré invalide ou clé de déchiffrement incorrecte")
