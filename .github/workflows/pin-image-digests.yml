@@ -66,7 +66,16 @@ jobs:
           # runner resolved registries; fast-forward our generated commit first.
           git fetch origin "$TARGET_BRANCH"
           git rebase "origin/$TARGET_BRANCH"
-          git push --porcelain origin "HEAD:$TARGET_BRANCH"
+          set +e
+          push_output="$(git push --porcelain origin "HEAD:$TARGET_BRANCH" 2>&1)"
+          push_status=$?
+          set -e
+          printf '%s\n' "$push_output"
+          if [[ "$push_status" -ne 0 ]]; then
+            safe_output="${push_output//$'\n'/; }"
+            echo "::error title=Digest commit push failed::$safe_output"
+            exit "$push_status"
+          fi
           echo "Pinned digest commit pushed to $TARGET_BRANCH." | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Trigger CI for the pinned revision
         if: steps.stage.outputs.changed == 'true'
