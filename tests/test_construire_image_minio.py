@@ -134,6 +134,7 @@ def test_image_minio_met_a_jour_les_dependances_corrigees_par_trivy() -> None:
         assert pin in script
     assert "go mod tidy" in script
     assert "go get ./cmd" in script
+    assert "golang:1.26-bookworm" in script
     assert "apt-get upgrade -y --no-install-recommends" in script
     assert "rm -rf /var/lib/apt/lists/*" in script
 

@@ -15,7 +15,7 @@ images=(
   'node:22-alpine'
   'pgvector/pgvector:pg16'
   'redis:7-alpine'
-  'golang:1.25-bookworm'
+  'golang:1.26-bookworm'
   'debian:bookworm-slim'
 )
 
