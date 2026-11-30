@@ -33,10 +33,10 @@ def test_production_ci_builds_scans_and_smoke_tests_derived_images_on_both_platf
     all_run = "\n".join(run_steps)
     assert '"$SEAMTECH_POSTGRES_IMAGE"' in all_run
     assert '"$SEAMTECH_REDIS_IMAGE"' in all_run
-    assert '-f postgres.Dockerfile deploy/' in all_run
-    assert '-f redis.Dockerfile deploy/' in all_run
-    assert '-f deploy/postgres.Dockerfile deploy/' not in all_run
-    assert '-f deploy/redis.Dockerfile deploy/' not in all_run
+    assert '-f deploy/postgres.Dockerfile deploy/' in all_run
+    assert '-f deploy/redis.Dockerfile deploy/' in all_run
+    assert '-f postgres.Dockerfile deploy/' not in all_run
+    assert '-f redis.Dockerfile deploy/' not in all_run
     assert "trivy image" in all_run
     assert "pgvector/pgvector:pg16 redis:7-alpine" not in all_run
     assert "docker compose down -v --remove-orphans" in all_run

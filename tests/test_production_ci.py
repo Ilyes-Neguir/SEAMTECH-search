@@ -14,7 +14,10 @@ def test_production_ci_builds_both_architectures_scans_and_restores_synthetic_da
     assert "trivy fs" in textes and "trivy image" in textes
     assert "SEAMTECH_POSTGRES_IMAGE" in job["env"]
     assert "SEAMTECH_REDIS_IMAGE" in job["env"]
-    assert "postgres.Dockerfile" in textes and "redis.Dockerfile" in textes
+    assert "-f deploy/postgres.Dockerfile deploy/" in textes
+    assert "-f deploy/redis.Dockerfile deploy/" in textes
+    assert "-f postgres.Dockerfile deploy/" not in textes
+    assert "-f redis.Dockerfile deploy/" not in textes
     assert "sauvegarde_complete sauvegarder" in textes
     assert "sauvegarde_complete restaurer" in textes
     assert "restore-proof" in textes and "synthetic-only" in textes
