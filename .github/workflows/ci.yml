@@ -934,9 +934,9 @@ jobs:
           docker buildx build --platform "${{ matrix.platform }}" --load \
             -t "$SEAMTECH_FRONTEND_IMAGE" frontend/
           docker buildx build --platform "${{ matrix.platform }}" --load \
-            -t "$SEAMTECH_POSTGRES_IMAGE" -f deploy/postgres.Dockerfile deploy/
+            -t "$SEAMTECH_POSTGRES_IMAGE" -f postgres.Dockerfile deploy/
           docker buildx build --platform "${{ matrix.platform }}" --load \
-            -t "$SEAMTECH_REDIS_IMAGE" -f deploy/redis.Dockerfile deploy/
+            -t "$SEAMTECH_REDIS_IMAGE" -f redis.Dockerfile deploy/
       - name: Build local MinIO for the requested architecture
         run: MINIO_PLATFORM="${{ matrix.platform }}" MINIO_IMAGE="$SEAMTECH_MINIO_IMAGE" bash scripts/construire_image_minio.sh
       - name: Scan filesystem with Trivy (fix-available HIGH/CRITICAL)
