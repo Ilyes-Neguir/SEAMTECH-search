@@ -1,5 +1,5 @@
 {
-  "generated_at_utc": "2026-11-30T17:36:37.673519+00:00",
+  "generated_at_utc": "2026-11-30T18:45:33.364746+00:00",
   "platforms_verified": [
     "linux/amd64",
     "linux/arm64"
@@ -22,8 +22,8 @@
       "digest": "sha256:7f7d30b7fdd09467bac58198a1f166dd69789d348d4fe859cccb20e0cf287fbe"
     },
     {
-      "reference": "golang:1.25-bookworm",
-      "digest": "sha256:3b4a11519ad929d1e1d261a12cff056f0c85b735253d7d861346b9c6f8b36437"
+      "reference": "golang:1.26-bookworm",
+      "digest": "sha256:ea47ee45f1284d60f9cc09cb2c3bb4f508c256b640bd8bb30342ff13d1adcb52"
     },
     {
       "reference": "debian:bookworm-slim",
