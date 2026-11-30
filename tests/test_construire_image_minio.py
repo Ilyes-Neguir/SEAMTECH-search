@@ -127,7 +127,11 @@ def test_image_minio_met_a_jour_les_dependances_corrigees_par_trivy() -> None:
         "golang.org/x/crypto@v0.55.0",
         "golang.org/x/net@v0.62.0",
         "golang.org/x/text@v0.41.0",
-        "google.golang.org/grpc@v1.83.1",
+        "google.golang.org/grpc@v1.83.2",
+        "github.com/apache/thrift@v0.24.0",
+        "github.com/buger/jsonparser@v1.1.2",
+        "github.com/go-jose/go-jose/v4@v4.1.6",
+        "github.com/rabbitmq/amqp091-go@v1.13.0",
         "github.com/prometheus/prometheus@v0.311.3",
         "github.com/klauspost/compress@v1.18.7",
     ):
@@ -135,6 +139,7 @@ def test_image_minio_met_a_jour_les_dependances_corrigees_par_trivy() -> None:
     assert "go mod tidy" in script
     assert "go get ./cmd" in script
     assert "golang:1.26-bookworm" in script
+    assert "RELEASE.2025-10-15T17-29-55Z" in script
     assert "apt-get upgrade -y --no-install-recommends" in script
     assert "rm -rf /var/lib/apt/lists/*" in script
 

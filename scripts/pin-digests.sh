@@ -85,6 +85,8 @@ files = [
     Path("docker-compose.yml"),
     Path("docker-compose.prod.yml"),
     Path("scripts/construire_image_minio.sh"),
+    Path("deploy/postgres.Dockerfile"),
+    Path("deploy/redis.Dockerfile"),
 ]
 seen: dict[str, int] = {image: 0 for image in pins}
 for relative in files:

@@ -13,9 +13,9 @@
 #   * github.com/minio/minio — archivé le 2026-04-25 (lecture seule), mais les
 #     sources des tags RELEASE.* restent publiques.
 # Consigne des auteurs (notes de RELEASE.2025-10-15) : « clone the source and
-# build the latest container ». Ce script applique exactement cela, sur le
-# MÊME tag que l'image historiquement validée par la CI : sources identiques,
-# comportement identique — seule la chaîne de distribution change.
+# build the latest container ». Le tag épinglé ci-dessous est maintenu au-delà
+# de l'image historique afin d'embarquer les corrections de sécurité upstream;
+# les CI d'intégration, de sauvegarde et de production valident cette source.
 #
 # Produit : l'image locale seamtech-minio:local (la CI peut la retagger
 # avec MINIO_IMAGE). Elle n'est pas tirée d'un registre : le serveur et mc sont
@@ -28,9 +28,10 @@
 # Usage : bash scripts/construire_image_minio.sh   (docker + réseau requis)
 set -euo pipefail
 
-# Tag MinIO = celui épinglé dans docker-compose.yml et le job sauvegarde de la
-# CI ; tests/test_construire_image_minio.py verifie l'identité des épingles.
-MINIO_TAG="${MINIO_TAG:-RELEASE.2025-09-07T16-13-09Z}"
+# Le tag MinIO suit la dernière release source archivée nécessaire pour corriger
+# CVE-2025-62506 ; MC_TAG reste épinglé à la release officielle validée. Les
+# tests/test_construire_image_minio.py protègent le format et l'image produite.
+MINIO_TAG="${MINIO_TAG:-RELEASE.2025-10-15T17-29-55Z}"
 MC_TAG="${MC_TAG:-RELEASE.2025-08-13T08-35-41Z}"
 IMAGE="${MINIO_IMAGE:-seamtech-minio:local}"
 
@@ -87,7 +88,11 @@ RUN for module in /src/minio /src/mc; do \
         -require=golang.org/x/crypto@v0.55.0 \
         -require=golang.org/x/net@v0.62.0 \
         -require=golang.org/x/text@v0.41.0 \
-        -require=google.golang.org/grpc@v1.83.1 \
+        -require=google.golang.org/grpc@v1.83.2 \
+        -require=github.com/apache/thrift@v0.24.0 \
+        -require=github.com/buger/jsonparser@v1.1.2 \
+        -require=github.com/go-jose/go-jose/v4@v4.1.6 \
+        -require=github.com/rabbitmq/amqp091-go@v1.13.0 \
         -require=github.com/prometheus/prometheus@v0.311.3 \
         -require=github.com/klauspost/compress@v1.18.7; \
       go mod tidy; \

@@ -12,8 +12,18 @@ def test_production_ci_builds_both_architectures_scans_and_restores_synthetic_da
     textes = "\n".join(step.get("run", "") + " " + step.get("name", "") for step in job["steps"])
     assert "setup-qemu-action" in "\n".join(str(step.get("uses", "")) for step in job["steps"])
     assert "trivy fs" in textes and "trivy image" in textes
+    assert "SEAMTECH_POSTGRES_IMAGE" in job["env"]
+    assert "SEAMTECH_REDIS_IMAGE" in job["env"]
+    assert "postgres.Dockerfile" in textes and "redis.Dockerfile" in textes
     assert "sauvegarde_complete sauvegarder" in textes
     assert "sauvegarde_complete restaurer" in textes
     assert "restore-proof" in textes and "synthetic-only" in textes
+    smoke_steps = [
+        step for step in job["steps"]
+        if step.get("name", "").startswith("Start production Compose")
+        or step.get("name", "").startswith("Production entrypoint smoke test")
+    ]
+    assert len(smoke_steps) == 2
+    assert all("if" not in step for step in smoke_steps)
     assert job["env"]["SEAMTECH_CORPUS_HOST_PATH"] == "./data/empty-corpus"
     assert job["env"]["SEAMTECH_CORPUS_HOST_PATH"] != "./donnees/etape0"

@@ -1,0 +1,55 @@
+from pathlib import Path
+
+import yaml
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def test_production_runtime_wrappers_are_based_on_pinned_multiarch_images() -> None:
+    compose = yaml.safe_load((ROOT / "docker-compose.prod.yml").read_text(encoding="utf-8"))
+    postgres = compose["services"]["postgres"]
+    redis = compose["services"]["redis"]
+    assert postgres["build"]["dockerfile"] == "postgres.Dockerfile"
+    assert redis["build"]["dockerfile"] == "redis.Dockerfile"
+    assert postgres["image"] == "${SEAMTECH_POSTGRES_IMAGE:-seamtech-postgres:prod}"
+    assert redis["image"] == "${SEAMTECH_REDIS_IMAGE:-seamtech-redis:prod}"
+
+    postgres_dockerfile = (ROOT / "deploy/postgres.Dockerfile").read_text(encoding="utf-8")
+    redis_dockerfile = (ROOT / "deploy/redis.Dockerfile").read_text(encoding="utf-8")
+    assert "golang:1.26-bookworm@sha256:" in postgres_dockerfile
+    assert "pgvector/pgvector:pg16@sha256:" in postgres_dockerfile
+    assert "go install github.com/tianon/gosu@v1.20" in postgres_dockerfile
+    assert "GOOS=${TARGETOS} GOARCH=${TARGETARCH}" in postgres_dockerfile
+    assert "apt-get upgrade -y --no-install-recommends" in postgres_dockerfile
+    assert "redis:7-alpine@sha256:" in redis_dockerfile
+    assert "apk upgrade --no-cache" in redis_dockerfile
+
+
+def test_production_ci_builds_scans_and_smoke_tests_derived_images_on_both_platforms() -> None:
+    workflow = yaml.safe_load((ROOT / ".github/workflows/ci.yml").read_text(encoding="utf-8"))
+    job = workflow["jobs"]["production-stack"]
+    assert job["strategy"]["matrix"]["platform"] == ["linux/amd64", "linux/arm64"]
+    run_steps = [step.get("run", "") for step in job["steps"]]
+    all_run = "\n".join(run_steps)
+    assert '"$SEAMTECH_POSTGRES_IMAGE"' in all_run
+    assert '"$SEAMTECH_REDIS_IMAGE"' in all_run
+    assert "trivy image" in all_run
+    assert "pgvector/pgvector:pg16 redis:7-alpine" not in all_run
+    assert "docker compose down -v --remove-orphans" in all_run
+
+    runtime_checks = [
+        step for step in job["steps"]
+        if step.get("name", "").startswith((
+            "Start production Compose",
+            "Production entrypoint smoke test",
+            "Coordinated backup then restore smoke test",
+        ))
+    ]
+    assert len(runtime_checks) == 3
+    assert all("if" not in step for step in runtime_checks)
+
+
+def test_digest_updater_scans_production_runtime_dockerfiles() -> None:
+    script = (ROOT / "scripts/pin-digests.sh").read_text(encoding="utf-8")
+    assert 'Path("deploy/postgres.Dockerfile")' in script
+    assert 'Path("deploy/redis.Dockerfile")' in script

@@ -25,7 +25,13 @@ TLS-terminating reverse proxy in front of the frontend for remote access.
 
 The registry digest updater is `.github/workflows/pin-image-digests.yml`; it resolves
 manifest-list digests with Docker Buildx and refuses an index that lacks either
-`linux/amd64` or `linux/arm64`.
+`linux/amd64` or `linux/arm64`. Production Compose builds local PostgreSQL
+and Redis runtime wrappers from these pinned bases (`deploy/postgres.Dockerfile`
+and `deploy/redis.Dockerfile`), applies current OS security updates, and compiles
+the PostgreSQL privilege-drop helper with the pinned Go toolchain. Keep the
+`SEAMTECH_POSTGRES_IMAGE` and `SEAMTECH_REDIS_IMAGE` overrides unset unless you
+have independently built and scanned equivalent images; the standard startup
+command below rebuilds them. CI builds and smoke-tests both target architectures.
 
 ## 2. Configure secrets and storage
 

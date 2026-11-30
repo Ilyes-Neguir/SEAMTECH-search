@@ -881,6 +881,8 @@ jobs:
       SEAMTECH_BACKEND_IMAGE: seamtech-search:ci-${{ matrix.platform == 'linux/arm64' && 'arm64' || 'amd64' }}
       SEAMTECH_FRONTEND_IMAGE: seamtech-frontend:ci-${{ matrix.platform == 'linux/arm64' && 'arm64' || 'amd64' }}
       SEAMTECH_MINIO_IMAGE: seamtech-minio:ci
+      SEAMTECH_POSTGRES_IMAGE: seamtech-postgres:ci-${{ matrix.platform == 'linux/arm64' && 'arm64' || 'amd64' }}
+      SEAMTECH_REDIS_IMAGE: seamtech-redis:ci-${{ matrix.platform == 'linux/arm64' && 'arm64' || 'amd64' }}
       SEAMTECH_PRODUCTION: "true"
       POSTGRES_PASSWORD: ci-postgres-password
       REDIS_PASSWORD: ci-redis-password
@@ -931,12 +933,12 @@ jobs:
             -t "$SEAMTECH_BACKEND_IMAGE" .
           docker buildx build --platform "${{ matrix.platform }}" --load \
             -t "$SEAMTECH_FRONTEND_IMAGE" frontend/
+          docker buildx build --platform "${{ matrix.platform }}" --load \
+            -t "$SEAMTECH_POSTGRES_IMAGE" -f deploy/postgres.Dockerfile deploy/
+          docker buildx build --platform "${{ matrix.platform }}" --load \
+            -t "$SEAMTECH_REDIS_IMAGE" -f deploy/redis.Dockerfile deploy/
       - name: Build local MinIO for the requested architecture
         run: MINIO_PLATFORM="${{ matrix.platform }}" MINIO_IMAGE="$SEAMTECH_MINIO_IMAGE" bash scripts/construire_image_minio.sh
-      - name: Pull runtime base images for the requested architecture
-        run: |
-          docker pull --platform "${{ matrix.platform }}" pgvector/pgvector:pg16
-          docker pull --platform "${{ matrix.platform }}" redis:7-alpine
       - name: Scan filesystem with Trivy (fix-available HIGH/CRITICAL)
         if: matrix.platform == 'linux/amd64'
         run: trivy fs --scanners vuln,misconfig --severity HIGH,CRITICAL --ignore-unfixed --skip-dirs donnees/etape0 --exit-code 1 .
@@ -945,7 +947,7 @@ jobs:
           set -euo pipefail
           result=0
           for image in "$SEAMTECH_BACKEND_IMAGE" "$SEAMTECH_FRONTEND_IMAGE" \
-              "$SEAMTECH_MINIO_IMAGE" pgvector/pgvector:pg16 redis:7-alpine; do
+              "$SEAMTECH_MINIO_IMAGE" "$SEAMTECH_POSTGRES_IMAGE" "$SEAMTECH_REDIS_IMAGE"; do
             report="/tmp/trivy-$(printf '%s' "$image" | tr '/:@' '___').json"
             trivy image --severity HIGH,CRITICAL --ignore-unfixed --exit-code 0 --format json --output "$report" "$image"
             if ! python - "$image" "$report" <<'PY'
@@ -989,8 +991,7 @@ jobs:
             cat /tmp/trivy-fixable-findings.md >> "$GITHUB_STEP_SUMMARY"
           fi
           exit "$result"
-      - name: Start production Compose and wait for healthchecks (amd64)
-        if: matrix.platform == 'linux/amd64'
+      - name: Start production Compose and wait for healthchecks (${{ matrix.platform }})
         run: |
           set -euo pipefail
           docker compose --profile ci up -d minio-ci
@@ -1028,13 +1029,11 @@ jobs:
                   raise SystemExit(f"Healthcheck timeout: {states}")
               time.sleep(5)
           PY
-      - name: Production entrypoint smoke test (amd64)
-        if: matrix.platform == 'linux/amd64'
+      - name: Production entrypoint smoke test (${{ matrix.platform }})
         run: |
           set -euo pipefail
           curl --fail --retry 10 --retry-delay 2 http://127.0.0.1:3000/api/health
-      - name: Coordinated backup then restore smoke test (synthetic data only, amd64)
-        if: matrix.platform == 'linux/amd64'
+      - name: Coordinated backup then restore smoke test (synthetic data only, ${{ matrix.platform }})
         run: |
           set -euo pipefail
           docker compose exec -T --user root sauvegarde sh -ec \
@@ -1056,7 +1055,7 @@ jobs:
           print("Coordinated restore verified synthetic DB + data; evidence recorded on manifest.")
           PY
       - name: Stop production stack
-        if: always() && matrix.platform == 'linux/amd64'
+        if: always()
         run: docker compose down -v --remove-orphans
 
   integration:
