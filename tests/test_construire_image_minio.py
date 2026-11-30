@@ -124,7 +124,10 @@ def test_image_minio_met_a_jour_les_dependances_corrigees_par_trivy() -> None:
     """Les sources upstream archivées sont compensées par les versions fixées."""
     script = _script()
     for pin in (
-        "golang.org/x/crypto@v0.52.0",
+        "golang.org/x/crypto@v0.55.0",
+        "golang.org/x/net@v0.62.0",
+        "golang.org/x/text@v0.41.0",
+        "google.golang.org/grpc@v1.83.1",
         "github.com/prometheus/prometheus@v0.311.3",
         "github.com/klauspost/compress@v1.18.7",
     ):

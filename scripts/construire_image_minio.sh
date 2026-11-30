@@ -84,7 +84,10 @@ COPY mc/ /src/mc/
 RUN for module in /src/minio /src/mc; do \
       cd "$module"; \
       go mod edit \
-        -require=golang.org/x/crypto@v0.52.0 \
+        -require=golang.org/x/crypto@v0.55.0 \
+        -require=golang.org/x/net@v0.62.0 \
+        -require=golang.org/x/text@v0.41.0 \
+        -require=google.golang.org/grpc@v1.83.1 \
         -require=github.com/prometheus/prometheus@v0.311.3 \
         -require=github.com/klauspost/compress@v1.18.7; \
       go mod tidy; \

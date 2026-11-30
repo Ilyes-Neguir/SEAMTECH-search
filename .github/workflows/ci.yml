@@ -971,9 +971,13 @@ jobs:
               for cve, package, installed, fixed, severity in findings:
                   row = f"{cve} | {package} | {installed} | {fixed} | {severity}"
                   output.write(f"| {row} |\n")
-                  print(f"::error title=Trivy {image}::{row}")
           if findings:
-              print(f"::error title=Trivy findings::{len(findings)} fixable HIGH/CRITICAL finding(s) in {image}")
+              # One annotation per image avoids GitHub's per-step annotation
+              # cap hiding HIGH/CRITICAL findings after the first few rows.
+              rows = [f"{cve} {package} {installed} -> {fixed} ({severity})"
+                      for cve, package, installed, fixed, severity in findings]
+              detail = "; ".join(rows).replace("%", "%25").replace("\r", "%0D").replace("\n", "%0A")
+              print(f"::error title=Trivy {image}::{len(findings)} fixable HIGH/CRITICAL: {detail}")
               raise SystemExit(1)
           print(f"Trivy clean: {image}")
           PY
