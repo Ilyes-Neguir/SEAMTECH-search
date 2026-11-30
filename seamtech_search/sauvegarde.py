@@ -1848,7 +1848,11 @@ def _sauver_corps(
         chemin_manifeste.write_text(json.dumps(manifeste, ensure_ascii=False, indent=1), encoding="utf-8")
         # Une copie partielle/non coordonnée ne doit jamais remplacer une
         # sauvegarde globale lors de l'élagage automatique.
-        purges = appliquer_retention(client_s3, retention, dossier_local=dossier_local, nature=nature) if manifeste["complet"] and manifeste["protection_globale_prouvee"] and manifeste["retention_automatique_autorisee"] else []
+        purges = (
+            appliquer_retention(client_s3, retention, dossier_local=dossier_local, nature=nature)
+            if _retention_preuve_disponible(client_s3, dossier_local, nature)
+            else []
+        )
         manifeste["retention_purgees"] = purges
         chemin_manifeste.write_text(json.dumps(manifeste, ensure_ascii=False, indent=1), encoding="utf-8")
         _publier(
@@ -1862,7 +1866,11 @@ def _sauver_corps(
             }
         )
     else:
-        purges = appliquer_retention(None, retention, dossier_local=dossier_local, nature=nature) if manifeste["complet"] and manifeste["protection_globale_prouvee"] and manifeste["retention_automatique_autorisee"] else []
+        purges = (
+            appliquer_retention(None, retention, dossier_local=dossier_local, nature=nature)
+            if _retention_preuve_disponible(None, dossier_local, nature)
+            else []
+        )
         manifeste["retention_purgees"] = purges
         chemin_manifeste.write_text(json.dumps(manifeste, ensure_ascii=False, indent=1), encoding="utf-8")
         _publier(
@@ -1876,6 +1884,45 @@ def _sauver_corps(
             }
         )
     return manifeste
+
+
+def _retention_preuve_disponible(client_s3, dossier_local: Path | str, nature: str | None) -> bool:
+    """True only if a matching backup manifest records a successful restore.
+
+    This is the gate for *automatic* cleanup. A freshly written backup is not
+    enough: the coordinated restore path must have rewritten its manifest with
+    verification evidence first. An unreadable candidate fails closed.
+    """
+    import tempfile
+
+    candidats: list[dict] = []
+    dossier = Path(dossier_local)
+    if dossier.is_dir():
+        for chemin in dossier.glob("*.dump.manifest.json"):
+            try:
+                candidats.append(json.loads(chemin.read_text(encoding="utf-8")))
+            except (OSError, ValueError):
+                return False
+    if client_s3 is not None and hasattr(client_s3, "list_keys"):
+        cles = client_s3.list_keys(PREFIXE_SAUVEGARDES)
+        with tempfile.TemporaryDirectory(prefix="seamtech-retention-proof-") as tmp:
+            for cle in sorted(c for c in cles if c.endswith(".dump")):
+                cle_manifeste = f"{cle}.manifest.json"
+                if cle_manifeste not in cles:
+                    return False
+                chemin = Path(tmp) / "manifeste.json"
+                try:
+                    client_s3.download_file(cle_manifeste, chemin)
+                    candidats.append(json.loads(chemin.read_text(encoding="utf-8")))
+                except (OSError, ValueError, AttributeError, RuntimeError):
+                    return False
+    return any(
+        etat.get(NATURE_MANIFESTE) == nature
+        and etat.get("complet") is True
+        and etat.get("protection_globale_prouvee") is True
+        and etat.get("retention_automatique_autorisee") is True
+        for etat in candidats
+    )
 
 
 def appliquer_retention(
@@ -2238,7 +2285,7 @@ def _client_s3_depuis_env():
         raise SauvegardeError("SEAMTECH_BACKUP_ENCRYPTION_KEY requis (minimum 32 caractères)")
 
     hote = (urlparse(endpoint).hostname or "").lower()
-    local = hote in {"localhost", "127.0.0.1", "::1", "minio"} or hote.endswith(".minio")
+    local = hote in {"localhost", "127.0.0.1", "::1"} or hote.startswith("minio") or hote.endswith(".minio")
     autorise_local = os.environ.get("SEAMTECH_ALLOW_LOCAL_BACKUP", "").strip().lower() in {"1", "true", "yes"}
     if production and local and not autorise_local:
         raise SauvegardeError(

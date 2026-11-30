@@ -1,0 +1,243 @@
+# Production topology. Only the frontend entrypoint is published; backend,
+# database and queue are reachable only on the private network. No local MinIO
+# is part of this stack: backup storage is independently configured.
+x-logging: &production-logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "5"
+
+x-app-env: &app-env
+  SEAMTECH_PRODUCTION: "true"
+  SEAMTECH_DATABASE_URL: postgresql://seamtech:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}@postgres:5432/seamtech_search
+  SEAMTECH_STORAGE_BACKEND: s3
+  SEAMTECH_S3_ENDPOINT_URL: ${SEAMTECH_S3_ENDPOINT_URL:?Set the application object-store endpoint}
+  SEAMTECH_S3_REGION: ${SEAMTECH_S3_REGION:?Set SEAMTECH_S3_REGION}
+  SEAMTECH_S3_BUCKET: ${SEAMTECH_S3_BUCKET:-seamtech-documents}
+  SEAMTECH_S3_ACCESS_KEY: ${SEAMTECH_S3_ACCESS_KEY:?Set the restricted application access key}
+  SEAMTECH_S3_SECRET_KEY: ${SEAMTECH_S3_SECRET_KEY:?Set the restricted application secret key}
+  SEAMTECH_REDIS_URL: redis://:${REDIS_PASSWORD:?Set REDIS_PASSWORD}@redis:6379/0
+  SEAMTECH_AUTH_TOKEN: ${SEAMTECH_AUTH_TOKEN:?Set SEAMTECH_AUTH_TOKEN}
+  SEAMTECH_HOST: 0.0.0.0
+  SEAMTECH_ALLOWED_HOSTS: ${SEAMTECH_ALLOWED_HOSTS:?Set a comma-separated non-empty host allowlist}
+  SEAMTECH_ALLOW_NETWORK_ACCESS: "true"
+  SEAMTECH_BEHIND_TLS_PROXY: ${SEAMTECH_BEHIND_TLS_PROXY:-true}
+  SEAMTECH_WEB_WORKER_ENABLED: "false"
+  SEAMTECH_REQUIRE_DURABLE_QUEUE: "true"
+  SEAMTECH_SESSION_HOURS: ${SEAMTECH_SESSION_HOURS:-8}
+  SEAMTECH_SESSION_IDLE_MINUTES: ${SEAMTECH_SESSION_IDLE_MINUTES:-30}
+  SEAMTECH_REQUIRE_REDIS_SESSIONS: "true"
+  SEAMTECH_REQUIRE_REVISION: "true"
+  SEAMTECH_ALLOW_SELF_APPROVAL: "false"
+  SEAMTECH_STORAGE_VERIFY_REREAD: "true"
+  SEAMTECH_SIGNUP_ENABLED: ${SEAMTECH_SIGNUP_ENABLED:-false}
+  SEAMTECH_OPTIONAL_FEATURES_ENABLED: ${SEAMTECH_OPTIONAL_FEATURES_ENABLED:-true}
+  SEAMTECH_ROOT_PATHS: /app/sample_data:/app/data
+
+services:
+  postgres:
+    # Renovate digest pinning is configured in renovate.json; retain this tag as the readable version.
+    image: pgvector/pgvector:pg16
+    restart: unless-stopped
+    logging: *production-logging
+    environment:
+      POSTGRES_DB: seamtech_search
+      POSTGRES_USER: seamtech
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    networks: [private]
+    mem_limit: 3g
+    cpus: 2.0
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U seamtech -d seamtech_search"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+
+  redis:
+    # Renovate digest pinning is configured in renovate.json; retain this tag as the readable version.
+    image: redis:7-alpine
+    restart: unless-stopped
+    logging: *production-logging
+    command: ["redis-server", "--requirepass", "${REDIS_PASSWORD:?Set REDIS_PASSWORD}", "--appendonly", "yes", "--appendfsync", "everysec", "--save", "900", "1"]
+    networks: [private]
+    mem_limit: 1g
+    cpus: 1.0
+    healthcheck:
+      test: ["CMD-SHELL", "redis-cli -a \"$$REDIS_PASSWORD\" ping | grep -q PONG"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+
+  provisionner-extensions:
+    build: .
+    restart: "no"
+    logging: *production-logging
+    command: ["python", "/app/scripts/provisionner_extensions.py", "--appliquer"]
+    environment:
+      SEAMTECH_DATABASE_URL: postgresql://seamtech:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}@postgres:5432/seamtech_search
+    networks: [private]
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  web:
+    image: ${SEAMTECH_BACKEND_IMAGE:-seamtech-search:prod}
+    build: .
+    restart: unless-stopped
+    logging: *production-logging
+    environment: *app-env
+    volumes:
+      - ./sample_data:/app/sample_data:ro
+      - ./logs:/app/logs
+      - ./data:/app/data
+    networks: [private]
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      provisionner-extensions:
+        condition: service_completed_successfully
+    mem_limit: 2g
+    cpus: 2.0
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/live', timeout=5)"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 30s
+
+  worker:
+    image: ${SEAMTECH_BACKEND_IMAGE:-seamtech-search:prod}
+    build: .
+    restart: unless-stopped
+    logging: *production-logging
+    command: ["python", "-m", "seamtech_search.worker_service"]
+    environment: *app-env
+    volumes:
+      - ./sample_data:/app/sample_data:ro
+      - ./logs:/app/logs
+      - ./data:/app/data
+    networks: [private]
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      provisionner-extensions:
+        condition: service_completed_successfully
+    mem_limit: 3g
+    cpus: 3.0
+    healthcheck:
+      test: ["CMD", "python", "-m", "seamtech_search.worker_service", "--verifier"]
+      interval: 30s
+      timeout: 15s
+      retries: 3
+      start_period: 30s
+
+  sauvegarde:
+    image: ${SEAMTECH_BACKEND_IMAGE:-seamtech-search:prod}
+    build: .
+    restart: unless-stopped
+    logging: *production-logging
+    command: ["python", "-m", "seamtech_search.sauvegarde_planifiee"]
+    environment:
+      <<: *app-env
+      SEAMTECH_BACKUP_ENDPOINT_URL: ${SEAMTECH_BACKUP_ENDPOINT_URL:?Set an independent backup endpoint}
+      SEAMTECH_BACKUP_REGION: ${SEAMTECH_BACKUP_REGION:?Set SEAMTECH_BACKUP_REGION}
+      SEAMTECH_BACKUP_BUCKET: ${SEAMTECH_BACKUP_BUCKET:?Set SEAMTECH_BACKUP_BUCKET}
+      SEAMTECH_BACKUP_ACCESS_KEY: ${SEAMTECH_BACKUP_ACCESS_KEY:?Set the restricted backup access key}
+      SEAMTECH_BACKUP_SECRET_KEY: ${SEAMTECH_BACKUP_SECRET_KEY:?Set the restricted backup secret key}
+      SEAMTECH_BACKUP_ENCRYPTION_KEY: ${SEAMTECH_BACKUP_ENCRYPTION_KEY:?Set the independent encryption key}
+      SEAMTECH_ALLOW_LOCAL_BACKUP: ${SEAMTECH_ALLOW_LOCAL_BACKUP:-false}
+      SEAMTECH_BACKUP_DIR: /app/data/backups
+      SEAMTECH_BACKUP_INTERVAL_HEURES: ${SEAMTECH_BACKUP_INTERVAL_HEURES:-24}
+      SEAMTECH_BACKUP_VERIFICATION_MINUTES: ${SEAMTECH_BACKUP_VERIFICATION_MINUTES:-60}
+      SEAMTECH_BACKUP_RETENTION: ${SEAMTECH_BACKUP_RETENTION:-7}
+      SEAMTECH_CORPUS_DIR: /app/donnees/etape0
+    volumes:
+      - ./sample_data:/app/sample_data:ro
+      - ./logs:/app/logs
+      - ./data:/app/data
+      - ./data/backups:/app/data/backups
+      - ${SEAMTECH_CORPUS_HOST_PATH:-./donnees/etape0}:/app/donnees/etape0:ro
+    networks: [private, backup-egress]
+    depends_on:
+      postgres:
+        condition: service_healthy
+      provisionner-extensions:
+        condition: service_completed_successfully
+    mem_limit: 1g
+    cpus: 1.0
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -d \"$$SEAMTECH_DATABASE_URL\" >/dev/null && pg_dump --version >/dev/null && pg_restore --version >/dev/null && test -w /app/data/backups"]
+      interval: 60s
+      timeout: 10s
+      retries: 3
+      start_period: 30s
+
+  minio-ci:
+    # CI-only service. The production stack does not enable the `ci` profile.
+    # The CI builds this image from source for each target architecture.
+    profiles: [ci]
+    image: ${SEAMTECH_MINIO_IMAGE:-quay.io/minio/minio:RELEASE.2025-09-07T16-13-09Z}
+    restart: "no"
+    logging: *production-logging
+    command: ["server", "/data", "--console-address", ":9001"]
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:-ci-minio-root}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-ci-minio-password}
+    volumes:
+      - minio-ci-data:/data
+    ports:
+      - "127.0.0.1:19000:9000"
+    networks: [private]
+    mem_limit: 1g
+    cpus: 0.5
+    healthcheck:
+      test: ["CMD", "mc", "ready", "local"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+      start_period: 15s
+
+  frontend:
+    image: ${SEAMTECH_FRONTEND_IMAGE:-seamtech-frontend:prod}
+    build: ./frontend
+    restart: unless-stopped
+    logging: *production-logging
+    environment:
+      SEAMTECH_API_URL: http://web:8000
+      SEAMTECH_AUTH_TOKEN: ${SEAMTECH_AUTH_TOKEN:?Set SEAMTECH_AUTH_TOKEN}
+      SEAMTECH_UI_PASSWORD: ${SEAMTECH_UI_PASSWORD:-}
+      SEAMTECH_SESSION_SECRET: ${SEAMTECH_SESSION_SECRET:?Set SEAMTECH_SESSION_SECRET}
+      SEAMTECH_SIGNUP_ENABLED: ${SEAMTECH_SIGNUP_ENABLED:-false}
+      SEAMTECH_SESSION_HOURS: ${SEAMTECH_SESSION_HOURS:-8}
+      SEAMTECH_BEHIND_TLS_PROXY: ${SEAMTECH_BEHIND_TLS_PROXY:-true}
+    ports:
+      - "${SEAMTECH_WEB_BIND:-0.0.0.0}:3000:3000"
+    networks: [private, edge]
+    depends_on:
+      web:
+        condition: service_healthy
+    mem_limit: 1g
+    cpus: 1.0
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/api/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 30s
+
+networks:
+  private:
+    internal: true
+  edge: {}
+  backup-egress: {}
+
+volumes:
+  postgres-data:
+  minio-ci-data:

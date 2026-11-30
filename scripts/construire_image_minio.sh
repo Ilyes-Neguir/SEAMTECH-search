@@ -65,11 +65,12 @@ echo "Construction de ${IMAGE}…"
 # un retry ne peut pas relire un heredoc déjà consommé.
 cat > "$TRAVAIL/Dockerfile" <<'DOCKERFILE'
 FROM golang:1.24-bookworm AS construction
+ARG TARGETOS TARGETARCH
 WORKDIR /src
 COPY minio/ /src/minio/
 COPY mc/ /src/mc/
-RUN cd /src/minio && CGO_ENABLED=0 go build -tags kqueue -trimpath -o /out/minio .
-RUN cd /src/mc && CGO_ENABLED=0 go build -tags kqueue -trimpath -o /out/mc .
+RUN cd /src/minio && CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH go build -tags kqueue -trimpath -o /out/minio .
+RUN cd /src/mc && CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH go build -tags kqueue -trimpath -o /out/mc .
 
 FROM debian:bookworm-slim
 COPY --from=construction /out/minio /usr/bin/minio
@@ -81,7 +82,12 @@ ENTRYPOINT ["/usr/bin/docker-entrypoint.sh"]
 VOLUME ["/data"]
 CMD ["minio"]
 DOCKERFILE
-_reessayer "docker build ${IMAGE}" docker build -t "$IMAGE" -f "$TRAVAIL/Dockerfile" "$TRAVAIL"
+if [[ -n "${MINIO_PLATFORM:-}" ]]; then
+    _reessayer "docker buildx build ${IMAGE} (${MINIO_PLATFORM})" \
+        docker buildx build --platform "$MINIO_PLATFORM" --load -t "$IMAGE" -f "$TRAVAIL/Dockerfile" "$TRAVAIL"
+else
+    _reessayer "docker build ${IMAGE}" docker build -t "$IMAGE" -f "$TRAVAIL/Dockerfile" "$TRAVAIL"
+fi
 
 # Fumigène : les binaires de l'image répondent et l'alias « local » (requis par
 # le healthcheck compose `mc ready local`) est bien présent. Aucun pipeline vers

@@ -1,0 +1,19 @@
+from pathlib import Path
+
+import yaml
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def test_production_ci_builds_both_architectures_scans_and_restores_synthetic_data() -> None:
+    workflow = yaml.safe_load((ROOT / ".github/workflows/ci.yml").read_text(encoding="utf-8"))
+    job = workflow["jobs"]["production-stack"]
+    assert job["strategy"]["matrix"]["platform"] == ["linux/amd64", "linux/arm64"]
+    textes = "\n".join(step.get("run", "") + " " + step.get("name", "") for step in job["steps"])
+    assert "setup-qemu-action" in "\n".join(str(step.get("uses", "")) for step in job["steps"])
+    assert "trivy fs" in textes and "trivy image" in textes
+    assert "sauvegarde_complete sauvegarder" in textes
+    assert "sauvegarde_complete restaurer" in textes
+    assert "restore-proof" in textes and "synthetic-only" in textes
+    assert job["env"]["SEAMTECH_CORPUS_HOST_PATH"] == "./data/empty-corpus"
+    assert job["env"]["SEAMTECH_CORPUS_HOST_PATH"] != "./donnees/etape0"

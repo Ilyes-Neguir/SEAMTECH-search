@@ -222,6 +222,21 @@ def test_retention_conserve_les_n_dernieres() -> None:
     assert len(purges) == 6  # 3 dumps + 3 manifestes purgés
 
 
+def test_retention_automatique_exige_la_preuve_de_restauration(tmp_path: Path) -> None:
+    manifeste = tmp_path / "seamtech-search-test.dump.manifest.json"
+    manifeste.write_text(json.dumps({
+        "complet": True,
+        "protection_globale_prouvee": True,
+        "retention_automatique_autorisee": False,
+    }), encoding="utf-8")
+    assert sauvegarde._retention_preuve_disponible(None, tmp_path, None) is False
+
+    etat = json.loads(manifeste.read_text(encoding="utf-8"))
+    etat["retention_automatique_autorisee"] = True
+    manifeste.write_text(json.dumps(etat), encoding="utf-8")
+    assert sauvegarde._retention_preuve_disponible(None, tmp_path, None) is True
+
+
 def test_retention_isole_quotidiennes_et_hebdomadaires(tmp_path: Path) -> None:
     """Les deux politiques ne comptent ni ne suppriment le type opposé."""
     for i in range(3):

@@ -27,9 +27,9 @@
 #   SEAMTECH_S3_BUCKET (défaut seamtech-documents)
 #   SEAMTECH_BACKUP_BUCKET (défaut seamtech-backups)
 #   SEAMTECH_MINIO_CONTAINER  nom du conteneur MinIO si HORS composition
-#                             (la CI hors compose : « minio ») ; par défaut
-#                             le service compose « minio » est utilisé.
+#   SEAMTECH_MINIO_SERVICE    service compose MinIO (défaut « minio »)
 #   SEAMTECH_MINIO_URL    URL de l'API S3 vue par `mc` (défaut http://localhost:9000)
+#   SEAMTECH_MINIO_PROBE_URL  URL de sonde depuis l'hôte (défaut = SEAMTECH_MINIO_URL)
 #   SEAMTECH_MINIO_MC     chemin d'un binaire `mc` exécuté SUR L'HÔTE : mode
 #                         « MinIO local sans Docker » (job CI hors-ligne, poste
 #                         d'atelier installé sans conteneur). Dans ce mode les
@@ -54,6 +54,8 @@ export MSYS_NO_PATHCONV=1
 BUCKET="${SEAMTECH_S3_BUCKET:-seamtech-documents}"
 BUCKET_SAUVEGARDE="${SEAMTECH_BACKUP_BUCKET:-seamtech-backups}"
 URL_INTERNE="${SEAMTECH_MINIO_URL:-http://localhost:9000}"
+URL_SONDE="${SEAMTECH_MINIO_PROBE_URL:-${URL_INTERNE/localhost/127.0.0.1}}"
+SERVICE_MINIO="${SEAMTECH_MINIO_SERVICE:-minio}"
 
 : "${MINIO_ROOT_USER:?MINIO_ROOT_USER requis (administrateur, provisionnement uniquement)}"
 : "${MINIO_ROOT_PASSWORD:?MINIO_ROOT_PASSWORD requis (administrateur, provisionnement uniquement)}"
@@ -93,8 +95,12 @@ elif [ -n "${SEAMTECH_MINIO_CONTAINER:-}" ]; then
     _mc() { docker exec -i "$SEAMTECH_MINIO_CONTAINER" mc "$@"; }
     MODE="conteneur $SEAMTECH_MINIO_CONTAINER (docker exec)"
 else
-    _mc() { docker compose exec -T minio mc "$@"; }
-    MODE="service compose « minio »"
+    if [ "$SERVICE_MINIO" = "minio" ]; then
+        _mc() { docker compose exec -T minio mc "$@"; }
+    else
+        _mc() { docker compose exec -T "$SERVICE_MINIO" mc "$@"; }
+    fi
+    MODE="service compose « $SERVICE_MINIO »"
 fi
 
 # Nom du conteneur MinIO : nécessaire pour COPIER un fichier dedans. `mc`
@@ -105,8 +111,10 @@ fi
 _conteneur_minio() {
     if [ -n "${SEAMTECH_MINIO_CONTAINER:-}" ]; then
         printf '%s' "$SEAMTECH_MINIO_CONTAINER"
-    else
+    elif [ "$SERVICE_MINIO" = "minio" ]; then
         docker compose ps -q minio
+    else
+        docker compose ps -q "$SERVICE_MINIO"
     fi
 }
 
@@ -211,7 +219,6 @@ echo "-- vérification : les buckets sont PRIVÉS (accès anonyme refusé)"
 # Preuve structurelle, indépendante de la sortie texte de `mc` : une requête
 # HTTP SANS identifiants doit être refusée (403) sur une clé inexistante —
 # MinIO répond 403 pour un bucket privé, et 404 pour un bucket public.
-URL_SONDE="${URL_INTERNE/localhost/127.0.0.1}"
 code_anonyme="$(curl -s -o /dev/null -w '%{http_code}' "$URL_SONDE/$BUCKET/sonde-privee" || true)"
 if [ "$code_anonyme" != "403" ]; then
     echo "ATTENTION : accès anonyme au bucket $BUCKET renvoie HTTP ${code_anonyme:-?} (attendu 403)" >&2

@@ -866,6 +866,156 @@ jobs:
           docker stop seamtech-ci
           docker rm seamtech-ci
 
+  production-stack:
+    name: Production Compose / ${{ matrix.platform }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        platform: [linux/amd64, linux/arm64]
+    env:
+      COMPOSE_FILE: docker-compose.prod.yml
+      COMPOSE_PROFILES: ci
+      SEAMTECH_BACKEND_IMAGE: seamtech-search:ci-${{ matrix.platform == 'linux/arm64' && 'arm64' || 'amd64' }}
+      SEAMTECH_FRONTEND_IMAGE: seamtech-frontend:ci-${{ matrix.platform == 'linux/arm64' && 'arm64' || 'amd64' }}
+      SEAMTECH_MINIO_IMAGE: quay.io/minio/minio:RELEASE.2025-09-07T16-13-09Z
+      SEAMTECH_PRODUCTION: "true"
+      POSTGRES_PASSWORD: ci-postgres-password
+      REDIS_PASSWORD: ci-redis-password
+      MINIO_ROOT_USER: ci-minio-root
+      MINIO_ROOT_PASSWORD: ci-minio-root-password
+      SEAMTECH_AUTH_TOKEN: ci-only-token-for-synthetic-smoke
+      SEAMTECH_UI_PASSWORD: ""
+      SEAMTECH_SESSION_SECRET: ci-only-session-secret-not-real
+      SEAMTECH_ALLOWED_HOSTS: web,frontend,localhost,127.0.0.1
+      SEAMTECH_BEHIND_TLS_PROXY: "true"
+      SEAMTECH_ALLOW_NETWORK_ACCESS: "true"
+      SEAMTECH_SIGNUP_ENABLED: "false"
+      SEAMTECH_S3_ENDPOINT_URL: http://minio-ci:9000
+      SEAMTECH_S3_REGION: us-east-1
+      SEAMTECH_S3_BUCKET: seamtech-documents
+      SEAMTECH_S3_ACCESS_KEY: seamtech-app-ci
+      SEAMTECH_S3_SECRET_KEY: ci-app-secret-not-for-real-data
+      SEAMTECH_BACKUP_ENDPOINT_URL: http://minio-ci:9000
+      SEAMTECH_BACKUP_REGION: us-east-1
+      SEAMTECH_BACKUP_BUCKET: seamtech-backups
+      SEAMTECH_BACKUP_ACCESS_KEY: seamtech-sauvegarde-ci
+      SEAMTECH_BACKUP_SECRET_KEY: ci-backup-secret-not-for-real-data
+      SEAMTECH_BACKUP_ENCRYPTION_KEY: ci-encryption-key-never-used-for-real-data-2026
+      SEAMTECH_ALLOW_LOCAL_BACKUP: "true"
+      SEAMTECH_BACKUP_INTERVAL_HEURES: "24"
+      SEAMTECH_BACKUP_VERIFICATION_MINUTES: "60"
+      SEAMTECH_BACKUP_RETENTION: "7"
+      SEAMTECH_ROOT_PATHS: /app/sample_data:/app/data
+      # CI uses an empty synthetic directory; never mount the operator's corpus.
+      SEAMTECH_CORPUS_HOST_PATH: ./data/empty-corpus
+    steps:
+      - uses: actions/checkout@v7
+      - name: Set up QEMU for cross-architecture builds and runtime smoke
+        uses: docker/setup-qemu-action@v4
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v4
+      - name: Prepare platform name
+        id: platform
+        run: echo "suffix=${{ matrix.platform == 'linux/arm64' && 'arm64' || 'amd64' }}" >> "$GITHUB_OUTPUT"
+      - name: Install Trivy
+        uses: aquasecurity/setup-trivy@v0.3.1
+        with:
+          version: v0.76.2
+      - name: Build backend and frontend for the requested architecture
+        run: |
+          set -euo pipefail
+          docker buildx build --platform "${{ matrix.platform }}" --load \
+            -t "$SEAMTECH_BACKEND_IMAGE" .
+          docker buildx build --platform "${{ matrix.platform }}" --load \
+            -t "$SEAMTECH_FRONTEND_IMAGE" frontend/
+      - name: Build local MinIO for the requested architecture
+        run: MINIO_PLATFORM="${{ matrix.platform }}" bash scripts/construire_image_minio.sh
+      - name: Pull runtime base images for the requested architecture
+        run: |
+          docker pull --platform "${{ matrix.platform }}" pgvector/pgvector:pg16
+          docker pull --platform "${{ matrix.platform }}" redis:7-alpine
+      - name: Scan filesystem with Trivy (fix-available HIGH/CRITICAL)
+        if: matrix.platform == 'linux/amd64'
+        run: trivy fs --scanners vuln,misconfig --severity HIGH,CRITICAL --ignore-unfixed --skip-dirs donnees/etape0 --exit-code 1 .
+      - name: Scan every production image with Trivy (fix-available HIGH/CRITICAL)
+        run: |
+          set -euo pipefail
+          for image in "$SEAMTECH_BACKEND_IMAGE" "$SEAMTECH_FRONTEND_IMAGE" \
+              "$SEAMTECH_MINIO_IMAGE" pgvector/pgvector:pg16 redis:7-alpine; do
+            trivy image --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 "$image"
+          done
+      - name: Start production Compose and wait for healthchecks (amd64)
+        if: matrix.platform == 'linux/amd64'
+        run: |
+          set -euo pipefail
+          docker compose --profile ci up -d minio-ci
+          for i in $(seq 1 60); do
+            status=$(docker inspect --format '{{.State.Health.Status}}' "$(docker compose ps -q minio-ci)")
+            [ "$status" = healthy ] && break
+            [ "$i" -lt 60 ] || { docker compose logs minio-ci; exit 1; }
+            sleep 2
+          done
+          SEAMTECH_MINIO_CONTAINER="$(docker compose ps -q minio-ci)" \
+          SEAMTECH_MINIO_SERVICE=minio-ci \
+          SEAMTECH_MINIO_URL=http://minio-ci:9000 \
+          SEAMTECH_MINIO_PROBE_URL=http://127.0.0.1:19000 \
+            bash scripts/provisionner_stockage.sh
+          docker compose up -d
+          python - <<'PY'
+          import json, subprocess, time
+          services = ("postgres", "redis", "web", "worker", "sauvegarde", "frontend")
+          for attempt in range(90):
+              states = {}
+              for service in services:
+                  cid = subprocess.run(["docker", "compose", "ps", "-q", service],
+                                       capture_output=True, text=True, check=True).stdout.strip()
+                  if not cid:
+                      states[service] = "missing"
+                      continue
+                  info = json.loads(subprocess.run(["docker", "inspect", cid], capture_output=True,
+                                                   text=True, check=True).stdout)[0]
+                  states[service] = info.get("State", {}).get("Health", {}).get("Status", "")
+              if all(state == "healthy" for state in states.values()):
+                  print("Production service healthchecks:", states)
+                  break
+              if attempt == 89:
+                  subprocess.run(["docker", "compose", "logs", "--no-color"], check=False)
+                  raise SystemExit(f"Healthcheck timeout: {states}")
+              time.sleep(5)
+          PY
+      - name: Production entrypoint smoke test (amd64)
+        if: matrix.platform == 'linux/amd64'
+        run: |
+          set -euo pipefail
+          curl --fail --retry 10 --retry-delay 2 http://127.0.0.1:3000/api/health
+      - name: Coordinated backup then restore smoke test (synthetic data only, amd64)
+        if: matrix.platform == 'linux/amd64'
+        run: |
+          set -euo pipefail
+          docker compose exec -T --user root sauvegarde sh -ec \
+            'mkdir -p /app/data/smoke-archive /app/data/restore-smoke && printf "synthetic-only\\n" > /app/data/smoke-archive/fixture.txt && printf "restore-proof\\n" > /app/data/restore-smoke/fixture.txt && chown -R seamtech:seamtech /app/data/smoke-archive /app/data/restore-smoke /app/data/backups'
+          # Stop the always-on scheduler after its healthcheck so the isolated
+          # complete backup below owns the lock and the test is deterministic.
+          docker compose stop sauvegarde
+          docker compose run --rm --no-deps sauvegarde python -m seamtech_search.sauvegarde_complete sauvegarder \
+            --archive /app/data/smoke-archive --data /app/data --dossier /app/data/backups
+          manifest=$(find data/backups -maxdepth 1 -name '*.dump.manifest.json' -print -quit)
+          test -n "$manifest"
+          target='postgresql://seamtech:ci-postgres-password@postgres:5432/seamtech_restore_ci'
+          docker compose run --rm --no-deps -e "SEAMTECH_RESTORE_DATABASE_URL=$target" -e "MANIFEST_NAME=$(basename "$manifest")" sauvegarde sh -ec 'python -m seamtech_search.sauvegarde_complete restaurer --manifeste "/app/data/backups/$MANIFEST_NAME" --fichiers-cible /tmp/restore-files --data-cible /tmp/restore-data && test "$(cat /tmp/restore-data/restore-smoke/fixture.txt)" = restore-proof'
+          python - "$manifest" <<'PY'
+          import json, sys
+          data = json.load(open(sys.argv[1], encoding="utf-8"))
+          assert data["protection_globale_prouvee"] is True
+          assert data["retention_automatique_autorisee"] is True
+          print("Coordinated restore verified synthetic DB + data; evidence recorded on manifest.")
+          PY
+      - name: Stop production stack
+        if: always() && matrix.platform == 'linux/amd64'
+        run: docker compose down -v --remove-orphans
+
   integration:
     runs-on: ubuntu-24.04
     # Identités de stockage SÉPARÉES (constat bloquant de la revue indépendante

@@ -278,6 +278,7 @@ def restaurer(
     fichiers_cible: Path,
     data_cible: Path | None = None,
     client_documents: Any | None = None,
+    client_s3: Any | None = None,
 ) -> dict:
     """Restauration COORDONNÉE depuis une sauvegarde complète.
 
@@ -295,7 +296,10 @@ def restaurer(
         chemin.parent,
         data_cible=Path(data_cible) if data_cible else None,
         fichiers_cible=Path(fichiers_cible),
-        client_s3=client_documents,
+        # The backup bucket holds the copied object versions and rewritten
+        # proof manifest. Older local-only callers may still pass only the
+        # documents client, which remains a compatibility fallback.
+        client_s3=client_s3 if client_s3 is not None else client_documents,
     )
 
 
@@ -349,6 +353,7 @@ def main(argv: list[str] | None = None) -> int:
             fichiers_cible=Path(args.fichiers_cible),
             data_cible=Path(args.data_cible) if args.data_cible else None,
             client_documents=client_documents_ou_echec(),
+            client_s3=_client_s3_depuis_env(),
         )
         print(
             json.dumps(
