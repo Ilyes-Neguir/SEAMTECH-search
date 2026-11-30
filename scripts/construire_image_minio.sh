@@ -57,7 +57,7 @@ _reessayer() {
     done
     # GitHub annotations surface the actionable tail even where job-log
     # downloads are unavailable to the operator running this pre-flight.
-    detail="$(tail -n 8 "$journal" | tr '\n' ' ' | cut -c 1-700)"
+    detail="$(tail -n 60 "$journal" | tr '\n' ' ' | cut -c 1-3500)"
     detail="${detail//'%'/'%25'}"
     detail="${detail//$'\r'/'%0D'}"
     detail="${detail//$'\n'/'%0A'}"
