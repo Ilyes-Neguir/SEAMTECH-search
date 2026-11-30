@@ -688,11 +688,15 @@ reads. Production off-site transfer requires a separate endpoint, bucket,
 region, identity and encryption key. A failed run never kills the scheduler:
 it logs and retries at the next check.
 
-All backup objects are encrypted client-side before upload. Keep
-`SEAMTECH_BACKUP_ENCRYPTION_KEY` in a separate secret manager or offline
-escrow, never in the backup bucket, repository, or the disk holding the backup.
-For recovery, restore the key first, fetch the encrypted objects, then use the
-normal `python -m seamtech_search.sauvegarde restaurer --coordonnee` command;
+All backup objects are encrypted client-side before upload. This implementation
+uses GPG symmetric encryption: `SEAMTECH_BACKUP_ENCRYPTION_KEY` is the passphrase
+(not an asymmetric keypair). **If that passphrase is lost, the encrypted backups
+cannot be recovered.** Keep it in a password manager outside the server and in a
+separate offline recovery copy, never in the backup bucket, repository, or on the
+disk holding the backup. Test recovery from a fresh machine with only the
+encrypted backup and the independently retrieved passphrase. For recovery, fetch
+the encrypted objects, then use the normal
+`python -m seamtech_search.sauvegarde restaurer --coordonnee` command;
 the restore code decrypts in a private temporary directory and verifies the
 manifest hashes before writing to the target. The end-to-end encrypted restore
 check is part of CI, using synthetic data only.
