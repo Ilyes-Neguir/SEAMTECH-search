@@ -120,6 +120,20 @@ def test_ci_construit_l_image_avant_de_la_consommer() -> None:
     assert appels[3] < pos_recette, "build MinIO absent avant l'étape Start MinIO (recette-corpus-reel)"
 
 
+def test_image_minio_met_a_jour_les_dependances_corrigees_par_trivy() -> None:
+    """Les sources upstream archivées sont compensées par les versions fixées."""
+    script = _script()
+    for pin in (
+        "golang.org/x/crypto@v0.43.0",
+        "github.com/prometheus/prometheus@v0.305.2",
+        "github.com/klauspost/compress@v1.18.7",
+    ):
+        assert pin in script
+    assert "go mod download" in script
+    assert "apt-get upgrade -y --no-install-recommends" in script
+    assert "rm -rf /var/lib/apt/lists/*" in script
+
+
 def test_les_etapes_reseau_sont_reessayees() -> None:
     """Clones GitHub et `docker build` sont des dépendances RÉSEAU : réessai borné.
 

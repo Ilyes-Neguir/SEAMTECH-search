@@ -72,6 +72,16 @@ ARG TARGETOS TARGETARCH
 WORKDIR /src
 COPY minio/ /src/minio/
 COPY mc/ /src/mc/
+# The archived upstream tags predate fix releases for these three Go modules.
+# Pin patched, API-compatible versions in BOTH binaries before compiling.
+RUN for module in /src/minio /src/mc; do \
+      cd "$module"; \
+      go mod edit \
+        -require=golang.org/x/crypto@v0.43.0 \
+        -require=github.com/prometheus/prometheus@v0.305.2 \
+        -require=github.com/klauspost/compress@v1.18.7; \
+      go mod download; \
+    done
 RUN cd /src/minio && CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH go build -tags kqueue -trimpath -o /out/minio .
 RUN cd /src/mc && CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH go build -tags kqueue -trimpath -o /out/mc .
 
@@ -80,7 +90,12 @@ FROM debian:bookworm-slim@sha256:e67eeead736ff7bbe258ef088bff683635c561b1fcfefad
 COPY --from=construction /out/minio /usr/bin/minio
 COPY --from=construction /out/mc /usr/bin/mc
 COPY minio/dockerscripts/docker-entrypoint.sh /usr/bin/docker-entrypoint.sh
-RUN chmod 0755 /usr/bin/minio /usr/bin/mc /usr/bin/docker-entrypoint.sh \
+# The pinned base predates Debian security updates in zlib, zstd and PAM.
+# Refresh packages during image construction; keep the published base digest pinned.
+RUN apt-get update \
+    && apt-get upgrade -y --no-install-recommends \
+    && rm -rf /var/lib/apt/lists/* \
+    && chmod 0755 /usr/bin/minio /usr/bin/mc /usr/bin/docker-entrypoint.sh \
     && /usr/bin/mc alias set local http://localhost:9000 "" "" --api s3v4
 ENTRYPOINT ["/usr/bin/docker-entrypoint.sh"]
 VOLUME ["/data"]
