@@ -1,3 +1,5 @@
+# Keep a push trigger as well as workflow_dispatch: the session branch can then
+# bootstrap pins even while manual dispatch is restricted by repository policy.
 name: Pin image digests
 
 on:
