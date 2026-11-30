@@ -33,36 +33,48 @@ jobs:
       - uses: docker/setup-buildx-action@v4
       - name: Resolve and pin every upstream image digest
         run: bash scripts/pin-digests.sh
-      - name: Commit digest pins to the selected branch
-        id: commit
-        env:
-          GH_TOKEN: ${{ github.token }}
+      - name: Stage resolved digests and image references
+        id: stage
         run: |
           set -euo pipefail
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add Dockerfile frontend/Dockerfile docker-compose.yml docker-compose.prod.yml \
             .github/workflows scripts/construire_image_minio.sh deploy/image-digests.json
           if git diff --cached --quiet; then
             echo "changed=false" >> "$GITHUB_OUTPUT"
-            echo "Image pins already match current registry manifests."
-            exit 0
+            echo "Image pins already match the current registry manifests." | tee -a "$GITHUB_STEP_SUMMARY"
+          else
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+            git diff --cached --stat
+            git diff --cached --stat >> "$GITHUB_STEP_SUMMARY"
           fi
+      - name: Commit digest pins
+        if: steps.stage.outputs.changed == 'true'
+        id: commit
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git commit -m "build(images): pin verified multi-arch digests"
+          echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+      - name: Rebase and push pins to the selected branch
+        if: steps.stage.outputs.changed == 'true'
+        env:
+          TARGET_BRANCH: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
           # Another human/agent push may have advanced the branch while this
           # runner resolved registries; fast-forward our generated commit first.
-          git fetch origin "${GITHUB_REF_NAME}"
-          git rebase "origin/${GITHUB_REF_NAME}"
-          git push origin "HEAD:${GITHUB_REF_NAME}"
-          echo "changed=true" >> "$GITHUB_OUTPUT"
-          echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+          git fetch origin "$TARGET_BRANCH"
+          git rebase "origin/$TARGET_BRANCH"
+          git push --porcelain origin "HEAD:$TARGET_BRANCH"
+          echo "Pinned digest commit pushed to $TARGET_BRANCH." | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Trigger CI for the pinned revision
-        if: steps.commit.outputs.changed == 'true'
+        if: steps.stage.outputs.changed == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh workflow run ci.yml --ref "${GITHUB_REF_NAME}"
       - name: Wait for pinned-revision CI
-        if: steps.commit.outputs.changed == 'true'
+        if: steps.stage.outputs.changed == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
           PINNED_SHA: ${{ steps.commit.outputs.sha }}
