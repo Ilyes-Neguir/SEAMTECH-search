@@ -15,6 +15,7 @@ def test_digest_pinner_refuses_single_arch_and_requires_both_platforms() -> None
 def test_digest_workflow_pushes_pins_and_waits_for_ci_on_selected_branch() -> None:
     workflow = (ROOT / ".github/workflows/pin-image-digests.yml").read_text(encoding="utf-8")
     assert "workflow_dispatch:" in workflow
+    assert '"frontend/Dockerfile"' in workflow
     assert "contents: write" in workflow
     assert ".github/workflows scripts/construire_image_minio.sh" not in workflow
     assert 'git fetch origin "$TARGET_BRANCH"' in workflow

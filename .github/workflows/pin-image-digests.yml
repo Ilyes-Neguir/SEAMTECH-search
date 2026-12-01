@@ -9,6 +9,7 @@ on:
       - "arena/**"
     paths:
       - "scripts/pin-digests.sh"
+      - "frontend/Dockerfile"
       - ".github/workflows/pin-image-digests.yml"
 
 permissions:
