@@ -1,12 +1,22 @@
 # Image and filesystem scan exceptions
 
-There are currently **no accepted Trivy HIGH/CRITICAL exceptions**. The CI
-scanner runs with `--ignore-unfixed`, so it fails on HIGH/CRITICAL findings
-for which an upstream fix is available; it does not waive unfixable findings by
-silently adding them to an ignore file.
+The CI scanner runs with `--ignore-unfixed` and fails on fixable HIGH/CRITICAL
+findings. Exceptions are narrowly scoped, documented here, and must expire;
+blanket ignores are prohibited.
 
-A future exception must be reviewed and documented here before an ignore is
-introduced. Record the CVE or misconfiguration ID, affected package/image,
-reason a fix cannot be applied, compensating control, named reviewer, approval
-date, and expiry/revisit date. Every exception must be narrowly scoped and
-removed when fixed; unbounded or blanket ignores are prohibited.
+## Accepted exception
+
+| ID | Scope | Reason and compensating control | Authorization / review | Expiry |
+|---|---|---|---|---|
+| `AVD-DS-0002` (`DS-0002`) | `deploy/postgres.Dockerfile` only | The derived PostgreSQL image intentionally starts as root so the inherited official Postgres entrypoint can initialize and set ownership on `PGDATA`, then re-exec the server as `postgres` through `gosu`. The exception does not apply to other Dockerfiles or built images. | Explicitly authorized by the user in this task on 2026-10-23; review owner: SEAMTECH maintainers. | 2027-01-31 |
+
+The upstream `docker-library/postgres` 16/bookworm entrypoint performs the root
+handoff with `exec gosu postgres ...`; the pgvector-derived image inherits that
+entrypoint. Revalidate the pinned image's entrypoint and startup behavior before
+the expiry date. The machine-readable, path-scoped exception is in
+`.trivyignore.yaml`; remove it as soon as the upstream behavior or image design
+no longer requires root at entrypoint startup.
+
+All other Trivy HIGH/CRITICAL findings remain blocking. Every exception must
+record the finding ID, exact scope, justification, authorization/review owner,
+and expiry; no broad or unbounded ignore is accepted.

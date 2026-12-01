@@ -1,0 +1,10 @@
+misconfigurations:
+  - id: AVD-DS-0002
+    paths:
+      - deploy/postgres.Dockerfile
+    expired_at: 2027-01-31
+    statement: >-
+      This derived PostgreSQL image must start as root so the inherited official
+      Postgres entrypoint can initialize and chown the data directory, then exec
+      the server as postgres through gosu. The exception is limited to this
+      Dockerfile; revalidate the upstream entrypoint before expiry.

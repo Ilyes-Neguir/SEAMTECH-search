@@ -63,6 +63,18 @@ def test_production_ci_builds_scans_and_smoke_tests_derived_images_on_both_platf
     assert all("if" not in step for step in runtime_checks)
 
 
+def test_trivy_postgres_root_exception_is_single_file_scoped_and_expiring() -> None:
+    exceptions = yaml.safe_load((ROOT / ".trivyignore.yaml").read_text(encoding="utf-8"))[
+        "misconfigurations"
+    ]
+    assert len(exceptions) == 1
+    exception = exceptions[0]
+    assert exception["id"] == "AVD-DS-0002"
+    assert exception["paths"] == ["deploy/postgres.Dockerfile"]
+    assert exception["expired_at"].isoformat() == "2027-01-31"
+    assert "entrypoint" in exception["statement"].lower()
+
+
 def test_digest_updater_scans_production_runtime_dockerfiles() -> None:
     script = (ROOT / "scripts/pin-digests.sh").read_text(encoding="utf-8")
     assert 'Path("deploy/postgres.Dockerfile")' in script
