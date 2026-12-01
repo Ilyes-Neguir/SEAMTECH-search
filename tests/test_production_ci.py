@@ -21,8 +21,9 @@ def test_production_ci_builds_both_architectures_scans_and_restores_synthetic_da
     assert "sauvegarde_complete sauvegarder" in textes
     assert "sauvegarde_complete restaurer" in textes
     assert "restore-proof" in textes and "synthetic-only" in textes
-    production_start = next(step["run"] for step in job["steps"]
-                            if step.get("name", "").startswith("Start production Compose"))
+    production_start = next(
+        step["run"] for step in job["steps"] if step.get("name", "").startswith("Start production Compose")
+    )
     assert "minio-healthcheck-failed" in production_start
     assert "storage-provisioning-failed" in production_start
     assert "GITHUB_STEP_SUMMARY" in production_start
@@ -30,8 +31,16 @@ def test_production_ci_builds_both_architectures_scans_and_restores_synthetic_da
     assert "production-compose-start-failed" in production_start
     assert "production-health-wait-failed" in production_start
     assert "Service log tail:" in production_start
+    diagnostics = next(step for step in job["steps"] if step.get("name") == "Collect production Compose diagnostics")
+    artifact = next(step for step in job["steps"] if step.get("name") == "Upload production Compose diagnostics")
+    assert diagnostics["if"] == "always()"
+    assert diagnostics["run"] == "python scripts/collect_production_compose_diagnostics.py"
+    assert artifact["if"] == "always()"
+    assert artifact["uses"] == "actions/upload-artifact@v7"
+    assert "production-compose-diagnostics" in artifact["with"]["path"]
     smoke_steps = [
-        step for step in job["steps"]
+        step
+        for step in job["steps"]
         if step.get("name", "").startswith("Start production Compose")
         or step.get("name", "").startswith("Production entrypoint smoke test")
     ]

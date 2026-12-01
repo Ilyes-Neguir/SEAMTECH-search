@@ -1224,6 +1224,20 @@ jobs:
           assert data["retention_automatique_autorisee"] is True
           print("Coordinated restore verified synthetic DB + data; evidence recorded on manifest.")
           PY
+      - name: Collect production Compose diagnostics
+        if: always()
+        env:
+          COMPOSE_DIAGNOSTICS_DIR: ${{ runner.temp }}/production-compose-diagnostics
+          COMPOSE_DIAGNOSTICS_FAILURE: ${{ failure() }}
+        run: python scripts/collect_production_compose_diagnostics.py
+      - name: Upload production Compose diagnostics
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: production-compose-diagnostics-${{ steps.platform.outputs.suffix }}
+          path: ${{ runner.temp }}/production-compose-diagnostics/
+          if-no-files-found: warn
+          retention-days: 14
       - name: Stop production stack
         if: always()
         run: docker compose down -v --remove-orphans
