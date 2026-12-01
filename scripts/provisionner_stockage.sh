@@ -221,7 +221,8 @@ if ! command -v curl >/dev/null 2>&1; then
     exit 1
 fi
 # `mc` tourne dans le conteneur MinIO, mais ces sondes curl tournent sur l'hôte
-# (URL_SONDE est l'adresse publiée par Compose/CI). Attendre l'endpoint health
+# (URL_SONDE est l'adresse que l'hôte peut joindre; en CI, l'IP privée du
+# conteneur évite de dépendre d'un port publié). Attendre l'endpoint health
 # réel avant de conclure quoi que ce soit sur la confidentialité des buckets.
 pret=0
 for tentative in $(seq 1 120); do

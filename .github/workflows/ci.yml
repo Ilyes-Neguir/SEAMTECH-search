@@ -1095,11 +1095,17 @@ jobs:
             echo "::error title=minio-healthcheck-failed::minio-ci remained $status for 120s on ${{ matrix.platform }}; inspect the healthcheck history and container log tail in the job summary."
             exit 1
           fi
+          container_ip=$(docker inspect --format '{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}' "$container_id")
+          if [ -z "$container_ip" ]; then
+            echo "::error title=minio-container-ip-missing::minio-ci has no private bridge IP; cannot probe its S3 endpoint from the host."
+            exit 1
+          fi
+          echo "Probing MinIO from the host via container bridge IP $container_ip:9000 (not a published-port assumption)."
           set +e
           SEAMTECH_MINIO_CONTAINER="$container_id" \
           SEAMTECH_MINIO_SERVICE=minio-ci \
           SEAMTECH_MINIO_URL=http://minio-ci:9000 \
-          SEAMTECH_MINIO_PROBE_URL=http://127.0.0.1:19000 \
+          SEAMTECH_MINIO_PROBE_URL="http://${container_ip}:9000" \
             bash scripts/provisionner_stockage.sh 2>&1 | tee /tmp/provisionner-stockage.log
           provision_status=${PIPESTATUS[0]}
           set -e

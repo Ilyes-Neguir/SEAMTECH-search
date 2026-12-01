@@ -96,7 +96,8 @@ def test_production_ci_probe_url_is_host_side_published_minio_port() -> None:
         step["run"] for step in steps if "provisionner_stockage.sh" in step.get("run", "")
     )
 
-    assert "SEAMTECH_MINIO_PROBE_URL=http://127.0.0.1:19000" in provisioning
+    assert "container_ip=$(docker inspect" in provisioning
+    assert 'SEAMTECH_MINIO_PROBE_URL="http://${container_ip}:9000"' in provisioning
     assert "SEAMTECH_MINIO_CONTAINER=" in provisioning
     assert "curl s'exécute sur l'hôte" in (ROOT / "scripts/provisionner_stockage.sh").read_text(
         encoding="utf-8"
