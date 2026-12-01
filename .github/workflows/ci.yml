@@ -1062,17 +1062,60 @@ jobs:
         run: |
           set -euo pipefail
           docker compose --profile ci up -d minio-ci
+          container_id="$(docker compose ps -q minio-ci)"
+          if [ -z "$container_id" ]; then
+            echo "::error title=minio-container-missing::Compose did not create minio-ci; inspect the build and compose output."
+            exit 1
+          fi
+          status=starting
           for i in $(seq 1 60); do
-            status=$(docker inspect --format '{{.State.Health.Status}}' "$(docker compose ps -q minio-ci)")
-            [ "$status" = healthy ] && break
-            [ "$i" -lt 60 ] || { docker compose logs minio-ci; exit 1; }
+            status=$(docker inspect --format '{{.State.Health.Status}}' "$container_id")
+            if [ "$status" = healthy ]; then break; fi
+            if [ "$((i % 10))" -eq 0 ]; then echo "minio-ci health after $((i * 2))s: $status"; fi
             sleep 2
           done
-          SEAMTECH_MINIO_CONTAINER="$(docker compose ps -q minio-ci)" \
+          if [ "$status" != healthy ]; then
+            health=$(docker inspect --format '{{json .State.Health}}' "$container_id" 2>&1 || true)
+            logs=$(docker compose logs --no-color --tail 80 minio-ci 2>&1 || true)
+            {
+              echo "### MinIO CI healthcheck failure (${{ matrix.platform }})"
+              echo
+              echo "Container: $container_id; final health state: $status."
+              echo
+              echo "Healthcheck history:"
+              echo '```json'
+              echo "$health"
+              echo '```'
+              echo
+              echo "Container log tail:"
+              echo '```text'
+              echo "$logs"
+              echo '```'
+            } >> "$GITHUB_STEP_SUMMARY"
+            echo "::error title=minio-healthcheck-failed::minio-ci remained $status for 120s on ${{ matrix.platform }}; inspect the healthcheck history and container log tail in the job summary."
+            exit 1
+          fi
+          set +e
+          SEAMTECH_MINIO_CONTAINER="$container_id" \
           SEAMTECH_MINIO_SERVICE=minio-ci \
           SEAMTECH_MINIO_URL=http://minio-ci:9000 \
           SEAMTECH_MINIO_PROBE_URL=http://127.0.0.1:19000 \
-            bash scripts/provisionner_stockage.sh
+            bash scripts/provisionner_stockage.sh 2>&1 | tee /tmp/provisionner-stockage.log
+          provision_status=${PIPESTATUS[0]}
+          set -e
+          if [ "$provision_status" -ne 0 ]; then
+            detail=$(tail -n 60 /tmp/provisionner-stockage.log)
+            {
+              echo "### Storage provisioning/probe failed (${{ matrix.platform }})"
+              echo
+              echo '```text'
+              echo "$detail"
+              echo '```'
+            } >> "$GITHUB_STEP_SUMMARY"
+            echo "::error title=storage-provisioning-failed::Provisioning returned $provision_status; see storage probe and readiness output in the job summary."
+            exit "$provision_status"
+          fi
+          echo "- Storage readiness and both private-bucket probes passed (MinIO 200, anonymous 403)." >> "$GITHUB_STEP_SUMMARY"
           docker compose up -d
           python - <<'PY'
           import json, subprocess, time

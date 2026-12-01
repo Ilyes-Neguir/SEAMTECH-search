@@ -84,6 +84,7 @@ def test_storage_probe_403_is_accepted_after_readiness(tmp_path: Path, anonymous
 
     assert result.returncode == 0, result.stderr
     assert "MinIO joignable et prêt" in result.stdout
+    assert "PASS : readiness MinIO HTTP 200; probes anonymes HTTP 403" in result.stdout
     assert "Provisionnement terminé" in result.stdout
 
 

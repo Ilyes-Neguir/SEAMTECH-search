@@ -21,6 +21,12 @@ def test_production_ci_builds_both_architectures_scans_and_restores_synthetic_da
     assert "sauvegarde_complete sauvegarder" in textes
     assert "sauvegarde_complete restaurer" in textes
     assert "restore-proof" in textes and "synthetic-only" in textes
+    production_start = next(step["run"] for step in job["steps"]
+                            if step.get("name", "").startswith("Start production Compose"))
+    assert "minio-healthcheck-failed" in production_start
+    assert "storage-provisioning-failed" in production_start
+    assert "GITHUB_STEP_SUMMARY" in production_start
+    assert "{{json .State.Health}}" in production_start
     smoke_steps = [
         step for step in job["steps"]
         if step.get("name", "").startswith("Start production Compose")

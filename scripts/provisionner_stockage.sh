@@ -266,6 +266,7 @@ if [ "$code_anonyme_sauv" != "403" ]; then
     echo "ATTENTION : accès anonyme au bucket $BUCKET_SAUVEGARDE renvoie HTTP ${code_anonyme_sauv:-?} (attendu 403)" >&2
     exit 1
 fi
+echo "PASS : readiness MinIO HTTP 200; probes anonymes HTTP 403 pour $BUCKET et $BUCKET_SAUVEGARDE."
 
 cat <<FIN
 == Provisionnement terminé.
