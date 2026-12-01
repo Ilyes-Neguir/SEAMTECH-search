@@ -27,6 +27,9 @@ def test_production_ci_builds_both_architectures_scans_and_restores_synthetic_da
     assert "storage-provisioning-failed" in production_start
     assert "GITHUB_STEP_SUMMARY" in production_start
     assert "{{json .State.Health}}" in production_start
+    assert "production-compose-start-failed" in production_start
+    assert "production-health-wait-failed" in production_start
+    assert "Service log tail:" in production_start
     smoke_steps = [
         step for step in job["steps"]
         if step.get("name", "").startswith("Start production Compose")

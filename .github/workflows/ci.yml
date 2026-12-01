@@ -1131,8 +1131,46 @@ jobs:
             exit "$provision_status"
           fi
           echo "- Storage readiness and both private-bucket probes passed (MinIO 200, anonymous 403)." >> "$GITHUB_STEP_SUMMARY"
-          docker compose up -d
-          python - <<'PY'
+          publish_compose_failure() {
+            local title="$1" reason="$2" command_output="$3" state logs annotation_detail
+            state=$(docker compose ps --all --no-trunc 2>&1 || true)
+            logs=$(docker compose logs --no-color --tail 60 2>&1 || true)
+            {
+              echo "### $title (${{ matrix.platform }})"
+              echo
+              echo "$reason"
+              echo
+              echo "Compose status:"
+              echo '```text'
+              echo "$state"
+              echo '```'
+              echo
+              echo "Command output:"
+              echo '```text'
+              echo "$command_output"
+              echo '```'
+              echo
+              echo "Service log tail:"
+              echo '```text'
+              echo "$logs"
+              echo '```'
+            } >> "$GITHUB_STEP_SUMMARY"
+            annotation_detail=$(printf '%s\n%s\n%s' "$reason" "$state" "$command_output" | tail -n 50 | tr '\n' ' ' | cut -c 1-2500)
+            annotation_detail=${annotation_detail//'%'/'%25'}
+            annotation_detail=${annotation_detail//$'\r'/'%0D'}
+            annotation_detail=${annotation_detail//$'\n'/'%0A'}
+            echo "::error title=$title::$annotation_detail"
+          }
+          set +e
+          docker compose up -d 2>&1 | tee /tmp/production-compose-up.log
+          compose_status=${PIPESTATUS[0]}
+          set -e
+          if [ "$compose_status" -ne 0 ]; then
+            publish_compose_failure production-compose-start-failed "docker compose up -d returned $compose_status" "$(cat /tmp/production-compose-up.log)"
+            exit "$compose_status"
+          fi
+          set +e
+          python - <<'PY' 2>&1 | tee /tmp/production-health-wait.log
           import json, subprocess, time
           services = ("postgres", "redis", "web", "worker", "sauvegarde", "frontend")
           for attempt in range(90):
@@ -1154,6 +1192,13 @@ jobs:
                   raise SystemExit(f"Healthcheck timeout: {states}")
               time.sleep(5)
           PY
+          health_status=${PIPESTATUS[0]}
+          set -e
+          if [ "$health_status" -ne 0 ]; then
+            publish_compose_failure production-health-wait-failed "Production service health wait returned $health_status" "$(cat /tmp/production-health-wait.log)"
+            exit "$health_status"
+          fi
+          echo "- Production healthchecks all healthy for ${{ matrix.platform }}." >> "$GITHUB_STEP_SUMMARY"
       - name: Production entrypoint smoke test (${{ matrix.platform }})
         run: |
           set -euo pipefail
