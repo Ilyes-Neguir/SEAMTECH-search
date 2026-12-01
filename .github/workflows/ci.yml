@@ -941,7 +941,7 @@ jobs:
         run: MINIO_PLATFORM="${{ matrix.platform }}" MINIO_IMAGE="$SEAMTECH_MINIO_IMAGE" bash scripts/construire_image_minio.sh
       - name: Scan filesystem with Trivy (fix-available HIGH/CRITICAL)
         if: matrix.platform == 'linux/amd64'
-        run: trivy fs --scanners vuln,misconfig --severity HIGH,CRITICAL --ignore-unfixed --skip-dirs donnees/etape0 --exit-code 1 .
+        run: trivy fs --scanners vuln,misconfig --severity HIGH,CRITICAL --ignore-unfixed --ignorefile .trivyignore.yaml --skip-dirs donnees/etape0 --exit-code 1 .
       - name: Scan every production image with Trivy (fix-available HIGH/CRITICAL)
         run: |
           set -euo pipefail
