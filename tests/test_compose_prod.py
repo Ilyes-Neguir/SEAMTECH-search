@@ -21,6 +21,7 @@ def test_production_publishes_only_the_frontend_entrypoint() -> None:
 
 def test_production_internal_services_have_no_external_ports_and_are_private() -> None:
     services = _compose()["services"]
+    assert services["redis"]["environment"]["REDIS_PASSWORD"] == "${REDIS_PASSWORD:?Set REDIS_PASSWORD}"
     for name in ("postgres", "redis", "provisionner-extensions", "web", "worker", "sauvegarde"):
         assert not services[name].get("ports"), name
         assert "private" in services[name]["networks"], name
