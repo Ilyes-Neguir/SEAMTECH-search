@@ -215,17 +215,53 @@ echo "-- vérification : utilisateurs et politiques"
 _mc admin user info "$ALIAS" "$SEAMTECH_S3_ACCESS_KEY" | sed -n '1,6p'
 _mc admin user info "$ALIAS" "$SEAMTECH_BACKUP_ACCESS_KEY" | sed -n '1,6p'
 
+echo "-- vérification : MinIO joignable et prêt avant les contrôles anonymes"
+if ! command -v curl >/dev/null 2>&1; then
+    echo "ERREUR : curl est requis sur l'hôte pour sonder MinIO à $URL_SONDE" >&2
+    exit 1
+fi
+# `mc` tourne dans le conteneur MinIO, mais ces sondes curl tournent sur l'hôte
+# (URL_SONDE est l'adresse publiée par Compose/CI). Attendre l'endpoint health
+# réel avant de conclure quoi que ce soit sur la confidentialité des buckets.
+pret=0
+for tentative in $(seq 1 120); do
+    code_sante="$(curl -sS --connect-timeout 2 --max-time 5 -o /dev/null -w '%{http_code}' \
+        "$URL_SONDE/minio/health/ready" 2>/dev/null || true)"
+    if [ "$code_sante" = "200" ]; then
+        pret=1
+        break
+    fi
+    if [ "$((tentative % 10))" -eq 0 ]; then
+        echo "  MinIO pas encore prêt après ${tentative}s (health HTTP ${code_sante:-000}); attente..."
+    fi
+    sleep 1
+done
+if [ "$pret" -ne 1 ]; then
+    echo "ERREUR : MinIO inaccessible ou non prêt à $URL_SONDE après 120 secondes (health HTTP ${code_sante:-000})" >&2
+    echo "        curl s'exécute sur l'hôte; vérifier le port publié, le conteneur et ses journaux." >&2
+    exit 1
+fi
+
 echo "-- vérification : les buckets sont PRIVÉS (accès anonyme refusé)"
-# Preuve structurelle, indépendante de la sortie texte de `mc` : une requête
-# HTTP SANS identifiants doit être refusée (403) sur une clé inexistante —
-# MinIO répond 403 pour un bucket privé, et 404 pour un bucket public.
-code_anonyme="$(curl -s -o /dev/null -w '%{http_code}' "$URL_SONDE/$BUCKET/sonde-privee" || true)"
+# Seul HTTP 403 prouve ici le refus anonyme attendu. HTTP 000 signifie que curl
+# n'a reçu aucune réponse HTTP et doit rester un échec explicite, jamais un PASS.
+code_anonyme="$(curl -sS --connect-timeout 5 --max-time 15 -o /dev/null -w '%{http_code}' \
+    "$URL_SONDE/$BUCKET/sonde-privee" 2>/dev/null || true)"
+if [ "$code_anonyme" = "000" ]; then
+    echo "ERREUR : probe anonyme du bucket $BUCKET impossible (HTTP 000 : MinIO injoignable à $URL_SONDE)" >&2
+    exit 1
+fi
 if [ "$code_anonyme" != "403" ]; then
     echo "ATTENTION : accès anonyme au bucket $BUCKET renvoie HTTP ${code_anonyme:-?} (attendu 403)" >&2
     echo "            Vérifier qu'aucune politique anonyme n'a été posée sur ce bucket." >&2
     exit 1
 fi
-code_anonyme_sauv="$(curl -s -o /dev/null -w '%{http_code}' "$URL_SONDE/$BUCKET_SAUVEGARDE/sonde-privee" || true)"
+code_anonyme_sauv="$(curl -sS --connect-timeout 5 --max-time 15 -o /dev/null -w '%{http_code}' \
+    "$URL_SONDE/$BUCKET_SAUVEGARDE/sonde-privee" 2>/dev/null || true)"
+if [ "$code_anonyme_sauv" = "000" ]; then
+    echo "ERREUR : probe anonyme du bucket $BUCKET_SAUVEGARDE impossible (HTTP 000 : MinIO injoignable à $URL_SONDE)" >&2
+    exit 1
+fi
 if [ "$code_anonyme_sauv" != "403" ]; then
     echo "ATTENTION : accès anonyme au bucket $BUCKET_SAUVEGARDE renvoie HTTP ${code_anonyme_sauv:-?} (attendu 403)" >&2
     exit 1
