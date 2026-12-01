@@ -1228,7 +1228,6 @@ jobs:
         if: always()
         env:
           COMPOSE_DIAGNOSTICS_DIR: ${{ runner.temp }}/production-compose-diagnostics
-          COMPOSE_DIAGNOSTICS_FAILURE: ${{ failure() }}
         run: python scripts/collect_production_compose_diagnostics.py
       - name: Upload production Compose diagnostics
         if: always()

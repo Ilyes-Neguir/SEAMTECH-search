@@ -182,12 +182,8 @@ def collect(
 
 
 def main() -> int:
-    failed = os.environ.get("COMPOSE_DIAGNOSTICS_FAILURE", "false").lower() in {"1", "true", "yes"}
-    snapshots = collect(emit_annotations=failed)
-    if failed:
-        print(f"Collected diagnostics for {len(snapshots)} Compose service(s). Full artifact directory: {ARTIFACT_DIR}")
-    else:
-        print(f"Collected Compose evidence for {len(snapshots)} service(s).")
+    snapshots = collect(emit_annotations=True)
+    print(f"Collected Compose evidence for {len(snapshots)} service(s). Full artifact directory: {ARTIFACT_DIR}")
     return 0
 
 
