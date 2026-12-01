@@ -12,6 +12,7 @@ def test_storage_provisioner_waits_for_minio_and_fails_closed_on_http_000() -> N
     script = (ROOT / "scripts/provisionner_stockage.sh").read_text(encoding="utf-8")
 
     assert "command -v curl" in script
+    assert script.count("curl --noproxy '*'") == 3
     assert '"$URL_SONDE/minio/health/ready"' in script
     assert "for tentative in $(seq 1 120)" in script
     assert '"$code_sante" = "200"' in script

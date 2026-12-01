@@ -225,7 +225,7 @@ fi
 # réel avant de conclure quoi que ce soit sur la confidentialité des buckets.
 pret=0
 for tentative in $(seq 1 120); do
-    code_sante="$(curl -sS --connect-timeout 2 --max-time 5 -o /dev/null -w '%{http_code}' \
+    code_sante="$(curl --noproxy '*' -sS --connect-timeout 2 --max-time 5 -o /dev/null -w '%{http_code}' \
         "$URL_SONDE/minio/health/ready" 2>/dev/null || true)"
     if [ "$code_sante" = "200" ]; then
         pret=1
@@ -245,7 +245,7 @@ fi
 echo "-- vérification : les buckets sont PRIVÉS (accès anonyme refusé)"
 # Seul HTTP 403 prouve ici le refus anonyme attendu. HTTP 000 signifie que curl
 # n'a reçu aucune réponse HTTP et doit rester un échec explicite, jamais un PASS.
-code_anonyme="$(curl -sS --connect-timeout 5 --max-time 15 -o /dev/null -w '%{http_code}' \
+code_anonyme="$(curl --noproxy '*' -sS --connect-timeout 5 --max-time 15 -o /dev/null -w '%{http_code}' \
     "$URL_SONDE/$BUCKET/sonde-privee" 2>/dev/null || true)"
 if [ "$code_anonyme" = "000" ]; then
     echo "ERREUR : probe anonyme du bucket $BUCKET impossible (HTTP 000 : MinIO injoignable à $URL_SONDE)" >&2
@@ -256,7 +256,7 @@ if [ "$code_anonyme" != "403" ]; then
     echo "            Vérifier qu'aucune politique anonyme n'a été posée sur ce bucket." >&2
     exit 1
 fi
-code_anonyme_sauv="$(curl -sS --connect-timeout 5 --max-time 15 -o /dev/null -w '%{http_code}' \
+code_anonyme_sauv="$(curl --noproxy '*' -sS --connect-timeout 5 --max-time 15 -o /dev/null -w '%{http_code}' \
     "$URL_SONDE/$BUCKET_SAUVEGARDE/sonde-privee" 2>/dev/null || true)"
 if [ "$code_anonyme_sauv" = "000" ]; then
     echo "ERREUR : probe anonyme du bucket $BUCKET_SAUVEGARDE impossible (HTTP 000 : MinIO injoignable à $URL_SONDE)" >&2

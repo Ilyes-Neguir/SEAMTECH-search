@@ -1104,15 +1104,20 @@ jobs:
           provision_status=${PIPESTATUS[0]}
           set -e
           if [ "$provision_status" -ne 0 ]; then
+            port_mapping=$(docker port "$container_id" 9000/tcp 2>&1 || true)
+            compose_status=$(docker compose ps --no-trunc minio-ci 2>&1 || true)
             detail=$(tail -n 60 /tmp/provisionner-stockage.log)
             {
               echo "### Storage provisioning/probe failed (${{ matrix.platform }})"
               echo
+              echo "Published API port: $port_mapping"
+              echo
               echo '```text'
+              echo "$compose_status"
               echo "$detail"
               echo '```'
             } >> "$GITHUB_STEP_SUMMARY"
-            annotation_detail=$(tail -n 15 /tmp/provisionner-stockage.log | tr '\n' ' ' | cut -c 1-2500)
+            annotation_detail="published_port=${port_mapping}; $(tail -n 15 /tmp/provisionner-stockage.log | tr '\n' ' ' | cut -c 1-2000)"
             annotation_detail=${annotation_detail//'%'/'%25'}
             annotation_detail=${annotation_detail//$'\r'/'%0D'}
             annotation_detail=${annotation_detail//$'\n'/'%0A'}
