@@ -50,6 +50,8 @@ def test_production_ci_builds_scans_and_smoke_tests_derived_images_on_both_platf
     assert "trivy image" in all_run
     fs_scan = next(step["run"] for step in job["steps"] if step.get("name", "").startswith("Scan filesystem with Trivy"))
     assert "--ignorefile .trivyignore.yaml" in fs_scan
+    assert "GITHUB_STEP_SUMMARY" in fs_scan
+    assert "CauseMetadata" in fs_scan and "::error" in fs_scan
     assert "pgvector/pgvector:pg16 redis:7-alpine" not in all_run
     assert "docker compose down -v --remove-orphans" in all_run
 

@@ -941,7 +941,74 @@ jobs:
         run: MINIO_PLATFORM="${{ matrix.platform }}" MINIO_IMAGE="$SEAMTECH_MINIO_IMAGE" bash scripts/construire_image_minio.sh
       - name: Scan filesystem with Trivy (fix-available HIGH/CRITICAL)
         if: matrix.platform == 'linux/amd64'
-        run: trivy fs --scanners vuln,misconfig --severity HIGH,CRITICAL --ignore-unfixed --ignorefile .trivyignore.yaml --skip-dirs donnees/etape0 --exit-code 1 .
+        run: |
+          set -euo pipefail
+          report=/tmp/trivy-filesystem.json
+          trivy fs --scanners vuln,misconfig --severity HIGH,CRITICAL --ignore-unfixed \
+            --ignorefile .trivyignore.yaml --skip-dirs donnees/etape0 --exit-code 0 \
+            --format json --output "$report" .
+          python - "$report" <<'PY'
+          import json
+          import os
+          import sys
+          from pathlib import Path
+
+          report = json.loads(Path(sys.argv[1]).read_text(encoding="utf-8"))
+          findings = []
+          for result in report.get("Results") or []:
+              target = result.get("Target", "unknown")
+              for item in result.get("Misconfigurations") or []:
+                  if item.get("Severity") not in {"HIGH", "CRITICAL"}:
+                      continue
+                  cause = item.get("CauseMetadata") or {}
+                  findings.append({
+                      "kind": "misconfiguration",
+                      "id": item.get("ID", "unknown"),
+                      "severity": item.get("Severity", "unknown"),
+                      "target": target,
+                      "line": cause.get("StartLine"),
+                      "resource": cause.get("Resource", ""),
+                      "title": item.get("Title", ""),
+                      "detail": item.get("Message", ""),
+                      "resolution": item.get("Resolution", ""),
+                  })
+              for item in result.get("Vulnerabilities") or []:
+                  if item.get("Severity") not in {"HIGH", "CRITICAL"} or not item.get("FixedVersion"):
+                      continue
+                  findings.append({
+                      "kind": "vulnerability",
+                      "id": item.get("VulnerabilityID", "unknown"),
+                      "severity": item.get("Severity", "unknown"),
+                      "target": target,
+                      "line": None,
+                      "resource": item.get("PkgName", "unknown"),
+                      "title": f"{item.get('InstalledVersion', 'unknown')} -> {item.get('FixedVersion', 'unknown')}",
+                      "detail": "",
+                      "resolution": "Upgrade to the fixed version.",
+                  })
+
+          summary = Path(os.environ["GITHUB_STEP_SUMMARY"])
+          with summary.open("a", encoding="utf-8") as output:
+              if not findings:
+                  output.write("### Trivy filesystem scan\n\nNo fixable HIGH/CRITICAL findings.\n")
+              else:
+                  output.write("### Trivy filesystem findings\n\n| Severity | ID | Target | Line | Resource | Finding | Remediation |\n|---|---|---|---:|---|---|---|\n")
+                  for item in findings:
+                      values = [item["severity"], item["id"], item["target"], str(item["line"] or ""),
+                                item["resource"], item["title"] or item["detail"], item["resolution"]]
+                      output.write("| " + " | ".join(str(value).replace("|", "\\|").replace("\n", " ") for value in values) + " |\n")
+          for item in findings:
+              title = f"Trivy {item['id']} {item['severity']} {item['target']}"
+              message = ": ".join(part for part in (item["resource"], item["title"], item["detail"], item["resolution"]) if part)
+              escape = lambda value: str(value).replace("%", "%25").replace("\r", "%0D").replace("\n", "%0A")
+              props = f"file={escape(item['target'])}"
+              if item["line"]:
+                  props += f",line={item['line']}"
+              print(f"::error {props},title={escape(title)}::{escape(message)}")
+          if findings:
+              raise SystemExit(f"Trivy found {len(findings)} fixable HIGH/CRITICAL filesystem finding(s); see summary and annotations.")
+          print("Trivy filesystem scan clean: no fixable HIGH/CRITICAL findings.")
+          PY
       - name: Scan every production image with Trivy (fix-available HIGH/CRITICAL)
         run: |
           set -euo pipefail
