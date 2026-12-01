@@ -16,6 +16,7 @@ import re
 
 RACINE = pathlib.Path(__file__).resolve().parents[1]
 SCRIPT = RACINE / "scripts" / "construire_image_minio.sh"
+OUTILLAGE = RACINE / "scripts" / "preparer_outillage_qualification.sh"
 CI = RACINE / ".github" / "workflows" / "ci.yml"
 COMPOSE = RACINE / "docker-compose.yml"
 
@@ -52,6 +53,15 @@ def test_tags_au_format_release_verifie() -> None:
     mc = re.search(r'MC_TAG:-([^}]+)', _script())
     assert minio is not None and TAG_RELEASE.match(minio.group(1))
     assert mc is not None and TAG_RELEASE.match(mc.group(1))
+
+
+def test_fallback_go_install_minio_epingle_le_commit_du_tag_release() -> None:
+    """Go ne résout pas RELEASE.* comme version module; le fallback utilise le SHA vérifié."""
+    script = OUTILLAGE.read_text(encoding="utf-8")
+    commit = "07c3a429bfed433e49018cb0f78a52145d4bedeb"
+    assert f'MINIO_GO_INSTALL_COMMIT="{commit}"' in script
+    assert "github.com/minio/minio@${MINIO_GO_INSTALL_COMMIT}" in script
+    assert "github.com/minio/minio@${MINIO_TAG}" not in script
 
 
 def test_alias_local_pour_le_healthcheck_compose() -> None:

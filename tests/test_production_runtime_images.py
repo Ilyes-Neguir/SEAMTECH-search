@@ -18,11 +18,21 @@ def test_production_runtime_wrappers_are_based_on_pinned_multiarch_images() -> N
     redis_dockerfile = (ROOT / "deploy/redis.Dockerfile").read_text(encoding="utf-8")
     assert "golang:1.26-bookworm@sha256:" in postgres_dockerfile
     assert "pgvector/pgvector:pg16@sha256:" in postgres_dockerfile
-    assert "go install github.com/tianon/gosu@v1.20" in postgres_dockerfile
+    assert (
+        "go install github.com/tianon/gosu@29b939aa5bd4dc588af765b8248f6e39150d2565"
+        in postgres_dockerfile
+    )
+    assert "go install github.com/tianon/gosu@v1.20" not in postgres_dockerfile
+    assert "ARG TARGETOS\nARG TARGETARCH" in postgres_dockerfile
     assert "GOOS=${TARGETOS} GOARCH=${TARGETARCH}" in postgres_dockerfile
     assert "apt-get upgrade -y --no-install-recommends" in postgres_dockerfile
     assert "redis:7-alpine@sha256:" in redis_dockerfile
     assert "apk upgrade --no-cache" in redis_dockerfile
+    assert "gosu" not in redis_dockerfile
+
+    minio_builder = (ROOT / "scripts/construire_image_minio.sh").read_text(encoding="utf-8")
+    assert "gosu" not in minio_builder
+    assert "go install github.com/tianon/gosu@" not in minio_builder
 
 
 def test_production_ci_builds_scans_and_smoke_tests_derived_images_on_both_platforms() -> None:
