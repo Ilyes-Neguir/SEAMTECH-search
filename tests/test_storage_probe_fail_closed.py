@@ -28,7 +28,9 @@ def test_storage_provisioner_waits_for_minio_and_fails_closed_on_http_000() -> N
     assert "probe anonyme du bucket $BUCKET_SAUVEGARDE impossible (HTTP 000" in script
 
 
-def _run_provisioner_with_mocked_http(tmp_path: Path, *, anonymous_code: str) -> subprocess.CompletedProcess[str]:
+def _run_provisioner_with_mocked_http(
+    tmp_path: Path, *, anonymous_code: str, health_code: str = "200"
+) -> subprocess.CompletedProcess[str]:
     bin_dir = tmp_path / "bin"
     bin_dir.mkdir()
     mc = bin_dir / "mc"
@@ -40,12 +42,15 @@ def _run_provisioner_with_mocked_http(tmp_path: Path, *, anonymous_code: str) ->
         "#!/bin/sh\n"
         "for arg do url=$arg; done\n"
         'case "$url" in\n'
-        '  */minio/health/ready) printf 200 ;;\n'
+        f'  */minio/health/ready) printf {health_code} ;;\n'
         f'  *) printf {anonymous_code} ;;\n'
         "esac\n",
         encoding="utf-8",
     )
     curl.chmod(0o755)
+    sleep = bin_dir / "sleep"
+    sleep.write_text("#!/bin/sh\nexit 0\n", encoding="utf-8")
+    sleep.chmod(0o755)
 
     env = {
         **os.environ,
@@ -69,6 +74,15 @@ def _run_provisioner_with_mocked_http(tmp_path: Path, *, anonymous_code: str) ->
         timeout=30,
         check=False,
     )
+
+
+def test_minio_readiness_http_000_fails_closed_after_bounded_wait(tmp_path: Path) -> None:
+    result = _run_provisioner_with_mocked_http(tmp_path, anonymous_code="403", health_code="000")
+
+    assert result.returncode != 0
+    assert "MinIO inaccessible ou non prêt" in result.stderr
+    assert "après 120 secondes (health HTTP 000)" in result.stderr
+    assert "Vérifier qu'aucune politique anonyme" not in result.stderr
 
 
 def test_storage_probe_http_000_fails_as_unreachable(tmp_path: Path) -> None:
