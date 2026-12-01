@@ -23,6 +23,11 @@ RUN pnpm build
 # Same readable node:22-alpine tag and manifest digest as the deps stage.
 FROM node:22-alpine@sha256:1314fb30ec37592d5845e5a160d522c0e680972aa534549940b8d73bde88481a AS runner
 WORKDIR /app
+# Trivy identified CVE-2026-124709 in the pinned base's OpenSSL packages.
+# Install the explicit fixed Alpine package revisions before copying the app.
+RUN apk add --no-cache 'libcrypto3=3.5.9-r2' 'libssl3=3.5.9-r2' \
+  && test "$(apk info -v libcrypto3)" = "libcrypto3-3.5.9-r2" \
+  && test "$(apk info -v libssl3)" = "libssl3-3.5.9-r2"
 ENV NODE_ENV=production
 ENV NEXT_TELEMETRY_DISABLED=1
 ENV PORT=3000

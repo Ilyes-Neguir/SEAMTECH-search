@@ -28,6 +28,12 @@ def test_production_runtime_wrappers_are_based_on_pinned_multiarch_images() -> N
     assert "apt-get upgrade -y --no-install-recommends" in postgres_dockerfile
     assert "redis:7-alpine@sha256:" in redis_dockerfile
     assert "apk upgrade --no-cache" in redis_dockerfile
+    frontend_dockerfile = (ROOT / "frontend/Dockerfile").read_text(encoding="utf-8")
+    assert "CVE-2026-124709" in frontend_dockerfile
+    assert "libcrypto3=3.5.9-r2" in frontend_dockerfile
+    assert "libssl3=3.5.9-r2" in frontend_dockerfile
+    assert 'apk info -v libcrypto3' in frontend_dockerfile
+    assert 'apk info -v libssl3' in frontend_dockerfile
     assert "gosu" not in redis_dockerfile
 
     minio_builder = (ROOT / "scripts/construire_image_minio.sh").read_text(encoding="utf-8")
