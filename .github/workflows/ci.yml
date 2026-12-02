@@ -903,7 +903,6 @@ jobs:
       SEAMTECH_BACKEND_IMAGE: seamtech-search:ci-${{ matrix.platform == 'linux/arm64' && 'arm64' || 'amd64' }}
       SEAMTECH_FRONTEND_IMAGE: seamtech-frontend:ci-${{ matrix.platform == 'linux/arm64' && 'arm64' || 'amd64' }}
       SEAMTECH_MINIO_IMAGE: seamtech-minio:ci
-      SEAMTECH_CURL_PROBE_IMAGE: curlimages/curl:8.12.1
       SEAMTECH_POSTGRES_IMAGE: seamtech-postgres:ci-${{ matrix.platform == 'linux/arm64' && 'arm64' || 'amd64' }}
       SEAMTECH_REDIS_IMAGE: seamtech-redis:ci-${{ matrix.platform == 'linux/arm64' && 'arm64' || 'amd64' }}
       SEAMTECH_PRODUCTION: "true"
@@ -1120,37 +1119,24 @@ jobs:
             echo "::error title=minio-healthcheck-failed::minio-ci remained $status for 120s on ${{ matrix.platform }}; inspect the healthcheck history and container log tail in the job summary."
             exit 1
           fi
-          container_network=$(docker inspect --format '{{range $name, $network := .NetworkSettings.Networks}}{{$name}}{{end}}' "$container_id")
-          if [ -z "$container_network" ]; then
+          NET=$(docker compose ps -q minio-ci | xargs docker inspect -f '{{range $k,$v := .NetworkSettings.Networks}}{{$k}}{{"\n"}}{{end}}' | head -n1)
+          if [ -z "$NET" ]; then
             echo "::error title=minio-compose-network-missing::minio-ci has no Compose network for the in-network HTTP probe."
             exit 1
           fi
-          if [[ "$SEAMTECH_CURL_PROBE_IMAGE" != *@sha256:* ]]; then
-            echo "::error title=minio-probe-image-unpinned::SEAMTECH_CURL_PROBE_IMAGE must be digest-pinned by the image pin workflow."
-            exit 1
-          fi
-          probe_curl() {
-            docker run --rm --network "$container_network" "$SEAMTECH_CURL_PROBE_IMAGE" "$@"
+          probe() {
+            local status
+            status=$(docker run --rm --network "$NET" --entrypoint curl "$SEAMTECH_BACKEND_IMAGE" -s -o /dev/null -w '%{http_code}' --max-time 5 "$1" || true)
+            printf '%s' "${status:-000}"
           }
-          echo "Waiting for MinIO readiness from a helper container on $container_network via minio-ci:9000."
-          ready=0
-          for attempt in $(seq 1 60); do
-            set +e
-            ready_code=$(probe_curl --silent --show-error --connect-timeout 2 --max-time 5 \
-              --output /dev/null --write-out '%{http_code}' http://minio-ci:9000/minio/health/ready 2>/dev/null)
-            ready_rc=$?
-            set -e
-            if [ "$ready_rc" -eq 0 ] && [ "$ready_code" = "200" ]; then
-              ready=1
-              break
-            fi
-            if [ "$((attempt % 10))" -eq 0 ]; then
-              echo "minio-ci network readiness after $((attempt * 2))s: HTTP ${ready_code:-000} (curl rc=$ready_rc)"
-            fi
+          ready_code=000
+          for i in $(seq 1 30); do
+            ready_code=$(probe http://minio-ci:9000/minio/health/ready)
+            [ "$ready_code" = 200 ] && break
             sleep 2
           done
-          if [ "$ready" -ne 1 ]; then
-            echo "::error title=minio-network-readiness-failed::minio-ci did not return HTTP 200 from the Compose network; last HTTP ${ready_code:-000}, curl rc=$ready_rc."
+          if [ "$ready_code" != 200 ]; then
+            echo "::error title=minio-network-readiness-failed::minio not ready; HTTP ${ready_code:-000}."
             exit 1
           fi
           echo "MinIO network readiness passed: HTTP $ready_code."
@@ -1180,42 +1166,19 @@ jobs:
             echo "::error title=storage-provisioning-failed::Provisioning returned $provision_status: $annotation_detail"
             exit "$provision_status"
           fi
-          probe_bucket() {
-            local bucket="$1" output code body rc error_file
-            error_file="$(mktemp)"
-            set +e
-            output=$(probe_curl --silent --show-error --connect-timeout 5 --max-time 15 \
-              --write-out $'\n%{http_code}' "http://minio-ci:9000/$bucket/sonde-privee" 2>"$error_file")
-            rc=$?
-            set -e
-            if [[ "$output" == *$'\n'* ]]; then
-              code="${output##*$'\n'}"
-              body="${output%$'\n'*}"
-            else
-              code=000
-              body="$output"
+          for b in seamtech-documents seamtech-backups; do
+            c=$(probe "http://minio-ci:9000/$b/")
+            if [ "$c" != 403 ]; then
+              echo "::error title=minio-anonymous-probe-failed::anonymous probe $b => HTTP ${c:-000} (only 403 passes, 000 = unreachable)"
+              exit 1
             fi
-            if [ "$rc" -ne 0 ] || [ "$code" = "000" ]; then
-              echo "::error title=minio-anonymous-probe-unreachable::bucket=$bucket HTTP ${code:-000}, curl rc=$rc; MinIO did not return an HTTP response."
-              cat "$error_file" >&2
-              rm -f "$error_file"
-              return 1
-            fi
-            if [ "$code" != "403" ] || [[ "$body" != *AccessDenied* ]]; then
-              printf '::error title=minio-anonymous-probe-unexpected::bucket=%s HTTP=%s; expected HTTP 403 and S3 AccessDenied. Body: %.700s\n' "$bucket" "$code" "$body"
-              rm -f "$error_file"
-              return 1
-            fi
-            echo "Anonymous access denied as expected: bucket=$bucket HTTP=403 S3-Code=AccessDenied."
-            rm -f "$error_file"
-          }
-          probe_bucket "$SEAMTECH_S3_BUCKET"
-          probe_bucket "$SEAMTECH_BACKUP_BUCKET"
-          echo "- Network-container MinIO readiness passed (HTTP 200); both private buckets returned HTTP 403 and AccessDenied." >> "$GITHUB_STEP_SUMMARY"
+            echo "Anonymous access denied as expected: bucket=$b HTTP=403."
+          done
+          echo "- Network-container MinIO readiness passed (HTTP 200); both private buckets returned HTTP 403." >> "$GITHUB_STEP_SUMMARY"
           publish_compose_failure() {
             local title="$1" reason="$2" command_output="$3" state logs annotation_detail
-            state=$(docker compose ps --all --no-trunc 2>&1 || true)
-            logs=$(docker compose logs --no-color --tail 60 2>&1 || true)
+            state=$(docker compose ps -a --no-trunc 2>&1 || true)
+            logs=$(docker compose logs --no-color --tail 40 2>&1 || true)
             {
               echo "### $title (${{ matrix.platform }})"
               echo

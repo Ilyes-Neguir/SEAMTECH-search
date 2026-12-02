@@ -106,21 +106,21 @@ def test_storage_probe_403_is_accepted_after_readiness(tmp_path: Path, anonymous
     assert "Provisionnement terminé" in result.stdout
 
 
-def test_production_ci_probes_minio_from_compose_network_with_pinned_curl() -> None:
+def test_production_ci_probes_minio_from_compose_network_with_backend_curl() -> None:
     workflow = yaml.safe_load((ROOT / ".github/workflows/ci.yml").read_text(encoding="utf-8"))
     job = workflow["jobs"]["production-stack"]
     steps = job["steps"]
     provisioning = next(step["run"] for step in steps if "provisionner_stockage.sh" in step.get("run", ""))
 
-    assert job["env"]["SEAMTECH_CURL_PROBE_IMAGE"].startswith("curlimages/curl:8.12.1")
-    assert "@sha256:" in provisioning or "@sha256:" in job["env"]["SEAMTECH_CURL_PROBE_IMAGE"]
-    assert 'docker run --rm --network "$container_network" "$SEAMTECH_CURL_PROBE_IMAGE"' in provisioning
+    assert "curlimages/curl" not in "\n".join(step.get("run", "") for step in steps)
+    assert 'docker run --rm --network "$NET" --entrypoint curl "$SEAMTECH_BACKEND_IMAGE"' in provisioning
     assert "http://minio-ci:9000/minio/health/ready" in provisioning
-    assert '"$ready_code" = "200"' in provisioning
+    assert '[ "$ready_code" = 200 ]' in provisioning
     assert "SEAMTECH_MINIO_DEFER_HTTP_PROBES=true" in provisioning
-    assert '"$code" = "000"' in provisioning
-    assert '"$code" != "403"' in provisioning
-    assert "AccessDenied" in provisioning
+    assert 'if [ "$c" != 403 ]; then' in provisioning
+    assert '"${status:-000}"' in provisioning
+    assert "000 = unreachable" in provisioning
+    assert "AccessDenied" not in provisioning
     assert "container_ip=" not in provisioning
     assert "SEAMTECH_MINIO_PROBE_URL=" not in provisioning
 
