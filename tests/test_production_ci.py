@@ -59,12 +59,22 @@ def test_production_ci_builds_both_architectures_scans_and_restores_synthetic_da
         for step in workflow["jobs"]["backend"]["steps"]
         if step.get("name", "").startswith("Run role-enforcement tests")
     )
-    assert role_job_step["if"] == "matrix.python-version == '3.12'"
+    assert role_job_step["if"] == "always() && matrix.python-version == '3.12'"
+    sqlite_step = next(
+        step for step in workflow["jobs"]["backend"]["steps"] if step.get("name") == "Run SQLite suite"
+    )
+    backend_steps = workflow["jobs"]["backend"]["steps"]
+    assert backend_steps.index(role_job_step) < backend_steps.index(sqlite_step)
     assert "SEAMTECH_TEST_DATABASE_URL" in role_job_step["env"]
-    assert "tests/test_matrice_roles_routes.py" in role_job_step["run"]
-    assert "tests/test_passe_finale_matrice_roles.py" in role_job_step["run"]
+    assert "pytest -m role_enforcement -q -rf" in role_job_step["run"]
     assert "skipped" in role_job_step["run"]
-    assert "GITHUB_STEP_SUMMARY" in role_job_step["run"]
+    assert "failed=" in role_job_step["run"]
+    assert 'echo "$role_summary" >> "$GITHUB_STEP_SUMMARY"' in role_job_step["run"]
+    provisioning = next(
+        step for step in workflow["jobs"]["backend"]["steps"]
+        if step.get("name", "").startswith("Provisionner les extensions PostgreSQL")
+    )
+    assert provisioning["if"] == "always()"
 
     arm_probe = workflow["jobs"]["native-arm64-runner-check"]
     assert arm_probe["runs-on"] == "ubuntu-24.04-arm"

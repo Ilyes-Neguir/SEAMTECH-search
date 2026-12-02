@@ -181,6 +181,33 @@ jobs:
                   f'{sautes} sautés, {echecs} échecs — consulter s3rver-ci.log'
               )
           PY
+      - name: Run role-enforcement tests against PostgreSQL (must not skip)
+        if: always() && matrix.python-version == '3.12'
+        env:
+          SEAMTECH_TEST_DATABASE_URL: postgresql://seamtech:seamtech_test_password@localhost:5432/seamtech_search_test
+          SEAMTECH_TEST_REDIS_URL: redis://127.0.0.1:6379/1
+        run: |
+          set -uo pipefail
+          set +e
+          pytest -m role_enforcement -q -rf 2>&1 | tee /tmp/role-enforcement-postgres.log
+          rc=${PIPESTATUS[0]}
+          set -e
+          summary=$(tail -1 /tmp/role-enforcement-postgres.log)
+          passed=$(echo "$summary" | grep -oE '[0-9]+ passed' | grep -oE '[0-9]+' || echo 0)
+          skipped=$(echo "$summary" | grep -oE '[0-9]+ skipped' | grep -oE '[0-9]+' || echo 0)
+          failed=$(echo "$summary" | grep -oE '[0-9]+ failed' | grep -oE '[0-9]+' || echo 0)
+          errors=$(echo "$summary" | grep -oE '[0-9]+ error' | grep -oE '[0-9]+' || echo 0)
+          failed=$((failed + errors))
+          role_summary="role-enforcement: passed=${passed:-0} skipped=${skipped:-0} failed=${failed:-0}"
+          echo "$role_summary"
+          echo "$role_summary" >> "$GITHUB_STEP_SUMMARY"
+          if [ "$rc" -ne 0 ] || [ "${passed:-0}" -eq 0 ] || [ "${skipped:-0}" -ne 0 ] || [ "$failed" -ne 0 ]; then
+            tail -n 60 /tmp/role-enforcement-postgres.log
+            echo "::error title=role-enforcement-tests-not-proven::pytest rc=$rc passed=$passed skipped=$skipped failed=$failed"
+            exit 1
+          fi
+          echo "::notice title=role-enforcement-postgres::passed=$passed skipped=$skipped failed=$failed against the CI PostgreSQL service"
+
       - name: Run SQLite suite
         run: |
           set -uo pipefail
@@ -233,6 +260,7 @@ jobs:
       # script rend 1 si une extension recommandée manque. Un déploiement doit
       # s'arrêter sur un prérequis absent, pas démarrer amoindri.
       - name: Provisionner les extensions PostgreSQL (idempotent, bloquant)
+        if: always()
         env:
           SEAMTECH_DATABASE_URL: postgresql://seamtech:seamtech_test_password@localhost:5432/seamtech_search_test
         run: |
@@ -295,28 +323,6 @@ jobs:
             exit 1
           fi
           echo "::notice title=suite-postgres::pytest -m \"postgres and not perf and not sauvegarde\" : passed=$passed skipped=$skipped"
-      - name: Run role-enforcement tests against PostgreSQL (must not skip)
-        if: matrix.python-version == '3.12'
-        env:
-          SEAMTECH_TEST_DATABASE_URL: postgresql://seamtech:seamtech_test_password@localhost:5432/seamtech_search_test
-          SEAMTECH_TEST_REDIS_URL: redis://127.0.0.1:6379/1
-        run: |
-          set -uo pipefail
-          set +e
-          pytest -m role_enforcement -q -rf 2>&1 | tee /tmp/role-enforcement-postgres.log
-          rc=${PIPESTATUS[0]}
-          set -e
-          summary=$(tail -1 /tmp/role-enforcement-postgres.log)
-          passed=$(echo "$summary" | grep -oE '[0-9]+ passed' | grep -oE '[0-9]+' || echo 0)
-          skipped=$(echo "$summary" | grep -oE '[0-9]+ skipped' | grep -oE '[0-9]+' || echo 0)
-          echo "Role-enforcement PostgreSQL summary: passed=$passed skipped=$skipped"
-          echo "- Role-enforcement PostgreSQL tests: passed=${passed:-0}, skipped=${skipped:-0}." >> "$GITHUB_STEP_SUMMARY"
-          if [ "$rc" -ne 0 ] || [ "${passed:-0}" -eq 0 ] || [ "${skipped:-0}" -ne 0 ]; then
-            tail -n 60 /tmp/role-enforcement-postgres.log
-            echo "::error title=role-enforcement-tests-not-proven::pytest rc=$rc passed=$passed skipped=$skipped"
-            exit 1
-          fi
-          echo "::notice title=role-enforcement-postgres::passed=$passed skipped=$skipped against the CI PostgreSQL service"
       - name: Run durable queue suite (real Redis + real PostgreSQL, must actually run)
         # Lot « file durable » : ces tests-là ne se contentent pas de mocks.
         # Ils tuent un VRAI processus worker (SIGKILL), redémarrent un serveur
