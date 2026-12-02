@@ -29,7 +29,7 @@ def test_storage_provisioner_waits_for_minio_and_fails_closed_on_http_000() -> N
 
 
 def _run_provisioner_with_mocked_http(
-    tmp_path: Path, *, anonymous_code: str, health_code: str = "200"
+    tmp_path: Path, *, anonymous_code: str, health_code: str = "200", defer_http_probes: bool = False
 ) -> subprocess.CompletedProcess[str]:
     bin_dir = tmp_path / "bin"
     bin_dir.mkdir()
@@ -40,10 +40,11 @@ def _run_provisioner_with_mocked_http(
     curl = bin_dir / "curl"
     curl.write_text(
         "#!/bin/sh\n"
+        '[ -z "$CURL_CALL_MARKER" ] || touch "$CURL_CALL_MARKER"\n'
         "for arg do url=$arg; done\n"
         'case "$url" in\n'
-        f'  */minio/health/ready) printf {health_code} ;;\n'
-        f'  *) printf {anonymous_code} ;;\n'
+        f"  */minio/health/ready) printf {health_code} ;;\n"
+        f"  *) printf {anonymous_code} ;;\n"
         "esac\n",
         encoding="utf-8",
     )
@@ -58,6 +59,8 @@ def _run_provisioner_with_mocked_http(
         "SEAMTECH_MINIO_MC": str(mc),
         "SEAMTECH_MINIO_URL": "http://minio.local:9000",
         "SEAMTECH_MINIO_PROBE_URL": "http://127.0.0.1:19000",
+        "SEAMTECH_MINIO_DEFER_HTTP_PROBES": "true" if defer_http_probes else "false",
+        "CURL_CALL_MARKER": str(tmp_path / "curl-called"),
         "MINIO_ROOT_USER": "root-user",
         "MINIO_ROOT_PASSWORD": "root-password",
         "SEAMTECH_S3_ACCESS_KEY": "app-user",
@@ -103,16 +106,29 @@ def test_storage_probe_403_is_accepted_after_readiness(tmp_path: Path, anonymous
     assert "Provisionnement terminé" in result.stdout
 
 
-def test_production_ci_probe_url_is_host_side_published_minio_port() -> None:
+def test_production_ci_probes_minio_from_compose_network_with_pinned_curl() -> None:
     workflow = yaml.safe_load((ROOT / ".github/workflows/ci.yml").read_text(encoding="utf-8"))
-    steps = workflow["jobs"]["production-stack"]["steps"]
-    provisioning = next(
-        step["run"] for step in steps if "provisionner_stockage.sh" in step.get("run", "")
-    )
+    job = workflow["jobs"]["production-stack"]
+    steps = job["steps"]
+    provisioning = next(step["run"] for step in steps if "provisionner_stockage.sh" in step.get("run", ""))
 
-    assert "container_ip=$(docker inspect" in provisioning
-    assert 'SEAMTECH_MINIO_PROBE_URL="http://${container_ip}:9000"' in provisioning
-    assert "SEAMTECH_MINIO_CONTAINER=" in provisioning
-    assert "curl s'exécute sur l'hôte" in (ROOT / "scripts/provisionner_stockage.sh").read_text(
-        encoding="utf-8"
-    )
+    assert job["env"]["SEAMTECH_CURL_PROBE_IMAGE"].startswith("curlimages/curl:8.12.1")
+    assert "@sha256:" in provisioning or "@sha256:" in job["env"]["SEAMTECH_CURL_PROBE_IMAGE"]
+    assert 'docker run --rm --network "$container_network" "$SEAMTECH_CURL_PROBE_IMAGE"' in provisioning
+    assert "http://minio-ci:9000/minio/health/ready" in provisioning
+    assert '"$ready_code" = "200"' in provisioning
+    assert "SEAMTECH_MINIO_DEFER_HTTP_PROBES=true" in provisioning
+    assert '"$code" = "000"' in provisioning
+    assert '"$code" != "403"' in provisioning
+    assert "AccessDenied" in provisioning
+    assert "container_ip=" not in provisioning
+    assert "SEAMTECH_MINIO_PROBE_URL=" not in provisioning
+
+
+def test_storage_provisioner_can_defer_host_probes_for_network_scoped_ci(tmp_path: Path) -> None:
+    result = _run_provisioner_with_mocked_http(tmp_path, anonymous_code="403", defer_http_probes=True)
+
+    assert result.returncode == 0, result.stderr
+    assert "sondes HTTP différées" in result.stdout
+    assert not (tmp_path / "curl-called").exists()
+    assert "PASS : readiness MinIO HTTP 200" not in result.stdout

@@ -30,6 +30,8 @@
 #   SEAMTECH_MINIO_SERVICE    service compose MinIO (défaut « minio »)
 #   SEAMTECH_MINIO_URL    URL de l'API S3 vue par `mc` (défaut http://localhost:9000)
 #   SEAMTECH_MINIO_PROBE_URL  URL de sonde depuis l'hôte (défaut = SEAMTECH_MINIO_URL)
+#   SEAMTECH_MINIO_DEFER_HTTP_PROBES=true  provisionner sans sondes curl ;
+#                         réservé aux runners qui sondent depuis le réseau Compose.
 #   SEAMTECH_MINIO_MC     chemin d'un binaire `mc` exécuté SUR L'HÔTE : mode
 #                         « MinIO local sans Docker » (job CI hors-ligne, poste
 #                         d'atelier installé sans conteneur). Dans ce mode les
@@ -215,8 +217,11 @@ echo "-- vérification : utilisateurs et politiques"
 _mc admin user info "$ALIAS" "$SEAMTECH_S3_ACCESS_KEY" | sed -n '1,6p'
 _mc admin user info "$ALIAS" "$SEAMTECH_BACKUP_ACCESS_KEY" | sed -n '1,6p'
 
-echo "-- vérification : MinIO joignable et prêt avant les contrôles anonymes"
-if ! command -v curl >/dev/null 2>&1; then
+if [[ "${SEAMTECH_MINIO_DEFER_HTTP_PROBES:-false}" == "true" ]]; then
+    echo "-- sondes HTTP différées : le runner les exécute depuis un conteneur du réseau Compose"
+else
+    echo "-- vérification : MinIO joignable et prêt avant les contrôles anonymes"
+    if ! command -v curl >/dev/null 2>&1; then
     echo "ERREUR : curl est requis sur l'hôte pour sonder MinIO à $URL_SONDE" >&2
     exit 1
 fi
@@ -268,6 +273,7 @@ if [ "$code_anonyme_sauv" != "403" ]; then
     exit 1
 fi
 echo "PASS : readiness MinIO HTTP 200; probes anonymes HTTP 403 pour $BUCKET et $BUCKET_SAUVEGARDE."
+fi
 
 cat <<FIN
 == Provisionnement terminé.

@@ -24,10 +24,13 @@ RUN pnpm build
 FROM node:22-alpine@sha256:1314fb30ec37592d5845e5a160d522c0e680972aa534549940b8d73bde88481a AS runner
 WORKDIR /app
 # Refresh the pinned base image's OpenSSL packages and print installed versions.
-RUN apk upgrade --no-cache libcrypto3 libssl3 \
- && apk list -I libcrypto3 libssl3 \
+RUN apk upgrade --no-cache libcrypto3 libssl3 busybox busybox-binsh ssl_client \
+ && apk list -I libcrypto3 libssl3 busybox busybox-binsh ssl_client \
  && test "$(apk list -I libcrypto3 | wc -l)" -eq 1 \
- && test "$(apk list -I libssl3 | wc -l)" -eq 1
+ && test "$(apk list -I libssl3 | wc -l)" -eq 1 \
+ && test "$(apk list -I busybox | wc -l)" -eq 1 \
+ && test "$(apk list -I busybox-binsh | wc -l)" -eq 1 \
+ && test "$(apk list -I ssl_client | wc -l)" -eq 1
 ENV NODE_ENV=production
 ENV NEXT_TELEMETRY_DISABLED=1
 ENV PORT=3000

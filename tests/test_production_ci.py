@@ -46,5 +46,29 @@ def test_production_ci_builds_both_architectures_scans_and_restores_synthetic_da
     ]
     assert len(smoke_steps) == 2
     assert all("if" not in step for step in smoke_steps)
+    postgres_entrypoint = next(
+        step for step in job["steps"] if step.get("name", "").startswith("Verify pinned PostgreSQL entrypoint")
+    )
+    assert "exec[[:space:]]+gosu[[:space:]]+postgres" in postgres_entrypoint["run"]
+    assert "/proc/1/status" in postgres_entrypoint["run"]
+    assert "sha256sum" in postgres_entrypoint["run"]
+    assert 'docker compose exec -T postgres cat "$entrypoint"' in postgres_entrypoint["run"]
+
+    role_job_step = next(
+        step
+        for step in workflow["jobs"]["backend"]["steps"]
+        if step.get("name", "").startswith("Run role-enforcement tests")
+    )
+    assert role_job_step["if"] == "matrix.python-version == '3.12'"
+    assert "SEAMTECH_TEST_DATABASE_URL" in role_job_step["env"]
+    assert "tests/test_matrice_roles_routes.py" in role_job_step["run"]
+    assert "tests/test_passe_finale_matrice_roles.py" in role_job_step["run"]
+    assert "skipped" in role_job_step["run"]
+    assert "GITHUB_STEP_SUMMARY" in role_job_step["run"]
+
+    arm_probe = workflow["jobs"]["native-arm64-runner-check"]
+    assert arm_probe["runs-on"] == "ubuntu-24.04-arm"
+    assert "uname -m" in arm_probe["steps"][0]["run"]
+    assert arm_probe["continue-on-error"] is True
     assert job["env"]["SEAMTECH_CORPUS_HOST_PATH"] == "./data/empty-corpus"
     assert job["env"]["SEAMTECH_CORPUS_HOST_PATH"] != "./donnees/etape0"

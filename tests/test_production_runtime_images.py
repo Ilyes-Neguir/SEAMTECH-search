@@ -30,7 +30,7 @@ def test_production_runtime_wrappers_are_based_on_pinned_multiarch_images() -> N
     assert "apk upgrade --no-cache" in redis_dockerfile
     frontend_dockerfile = (ROOT / "frontend/Dockerfile").read_text(encoding="utf-8")
     assert "# Refresh the pinned base image's OpenSSL packages and print installed versions." in frontend_dockerfile
-    assert "RUN apk upgrade --no-cache libcrypto3 libssl3 \\\n && apk list -I libcrypto3 libssl3 \\\n && test \"$(apk list -I libcrypto3 | wc -l)\" -eq 1 \\\n && test \"$(apk list -I libssl3 | wc -l)\" -eq 1" in frontend_dockerfile
+    assert "RUN apk upgrade --no-cache libcrypto3 libssl3 busybox busybox-binsh ssl_client \\\n && apk list -I libcrypto3 libssl3 busybox busybox-binsh ssl_client \\\n && test \"$(apk list -I libcrypto3 | wc -l)\" -eq 1 \\\n && test \"$(apk list -I libssl3 | wc -l)\" -eq 1 \\\n && test \"$(apk list -I busybox | wc -l)\" -eq 1 \\\n && test \"$(apk list -I busybox-binsh | wc -l)\" -eq 1 \\\n && test \"$(apk list -I ssl_client | wc -l)\" -eq 1" in frontend_dockerfile
     assert "apk info -v" not in frontend_dockerfile
     assert "3.5.9-r2" not in frontend_dockerfile
     assert 'apk add --no-cache \'libcrypto3=' not in frontend_dockerfile
@@ -55,6 +55,13 @@ def test_production_ci_builds_scans_and_smoke_tests_derived_images_on_both_platf
     assert '-f postgres.Dockerfile deploy/' not in all_run
     assert '-f redis.Dockerfile deploy/' not in all_run
     assert "trivy image" in all_run
+    image_scan = next(
+        step["run"]
+        for step in job["steps"]
+        if step.get("name", "").startswith("Scan every production image with Trivy")
+    )
+    assert "Trivy finding image={image} cve={cve} package={package} installed={installed} fixed={fixed}" in image_scan
+    assert "::error title=Trivy {image}::" in image_scan
     fs_scan = next(step["run"] for step in job["steps"] if step.get("name", "").startswith("Scan filesystem with Trivy"))
     assert "--ignorefile .trivyignore.yaml" in fs_scan
     assert "GITHUB_STEP_SUMMARY" in fs_scan

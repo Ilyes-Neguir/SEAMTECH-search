@@ -295,6 +295,28 @@ jobs:
             exit 1
           fi
           echo "::notice title=suite-postgres::pytest -m \"postgres and not perf and not sauvegarde\" : passed=$passed skipped=$skipped"
+      - name: Run role-enforcement tests against PostgreSQL (must not skip)
+        if: matrix.python-version == '3.12'
+        env:
+          SEAMTECH_TEST_DATABASE_URL: postgresql://seamtech:seamtech_test_password@localhost:5432/seamtech_search_test
+          SEAMTECH_TEST_REDIS_URL: redis://127.0.0.1:6379/1
+        run: |
+          set -uo pipefail
+          set +e
+          pytest -q -rf tests/test_matrice_roles_routes.py tests/test_passe_finale_matrice_roles.py 2>&1 | tee /tmp/role-enforcement-postgres.log
+          rc=${PIPESTATUS[0]}
+          set -e
+          summary=$(tail -1 /tmp/role-enforcement-postgres.log)
+          passed=$(echo "$summary" | grep -oE '[0-9]+ passed' | grep -oE '[0-9]+' || echo 0)
+          skipped=$(echo "$summary" | grep -oE '[0-9]+ skipped' | grep -oE '[0-9]+' || echo 0)
+          echo "Role-enforcement PostgreSQL summary: passed=$passed skipped=$skipped"
+          echo "- Role-enforcement PostgreSQL tests: passed=${passed:-0}, skipped=${skipped:-0}." >> "$GITHUB_STEP_SUMMARY"
+          if [ "$rc" -ne 0 ] || [ "${passed:-0}" -eq 0 ] || [ "${skipped:-0}" -ne 0 ]; then
+            tail -n 60 /tmp/role-enforcement-postgres.log
+            echo "::error title=role-enforcement-tests-not-proven::pytest rc=$rc passed=$passed skipped=$skipped"
+            exit 1
+          fi
+          echo "::notice title=role-enforcement-postgres::passed=$passed skipped=$skipped against the CI PostgreSQL service"
       - name: Run durable queue suite (real Redis + real PostgreSQL, must actually run)
         # Lot « file durable » : ces tests-là ne se contentent pas de mocks.
         # Ils tuent un VRAI processus worker (SIGKILL), redémarrent un serveur
@@ -881,6 +903,7 @@ jobs:
       SEAMTECH_BACKEND_IMAGE: seamtech-search:ci-${{ matrix.platform == 'linux/arm64' && 'arm64' || 'amd64' }}
       SEAMTECH_FRONTEND_IMAGE: seamtech-frontend:ci-${{ matrix.platform == 'linux/arm64' && 'arm64' || 'amd64' }}
       SEAMTECH_MINIO_IMAGE: seamtech-minio:ci
+      SEAMTECH_CURL_PROBE_IMAGE: curlimages/curl:8.12.1
       SEAMTECH_POSTGRES_IMAGE: seamtech-postgres:ci-${{ matrix.platform == 'linux/arm64' && 'arm64' || 'amd64' }}
       SEAMTECH_REDIS_IMAGE: seamtech-redis:ci-${{ matrix.platform == 'linux/arm64' && 'arm64' || 'amd64' }}
       SEAMTECH_PRODUCTION: "true"
@@ -1041,6 +1064,8 @@ jobs:
                   row = f"{cve} | {package} | {installed} | {fixed} | {severity}"
                   output.write(f"| {row} |\n")
           if findings:
+              for cve, package, installed, fixed, severity in findings:
+                  print(f"Trivy finding image={image} cve={cve} package={package} installed={installed} fixed={fixed} severity={severity}")
               # One annotation per image avoids GitHub's per-step annotation
               # cap hiding HIGH/CRITICAL findings after the first few rows.
               rows = [f"{cve} {package} {installed} -> {fixed} ({severity})"
@@ -1095,42 +1120,98 @@ jobs:
             echo "::error title=minio-healthcheck-failed::minio-ci remained $status for 120s on ${{ matrix.platform }}; inspect the healthcheck history and container log tail in the job summary."
             exit 1
           fi
-          container_ip=$(docker inspect --format '{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}' "$container_id")
-          if [ -z "$container_ip" ]; then
-            echo "::error title=minio-container-ip-missing::minio-ci has no private bridge IP; cannot probe its S3 endpoint from the host."
+          container_network=$(docker inspect --format '{{range $name, $network := .NetworkSettings.Networks}}{{$name}}{{end}}' "$container_id")
+          if [ -z "$container_network" ]; then
+            echo "::error title=minio-compose-network-missing::minio-ci has no Compose network for the in-network HTTP probe."
             exit 1
           fi
-          echo "Probing MinIO from the host via container bridge IP $container_ip:9000 (not a published-port assumption)."
+          if [[ "$SEAMTECH_CURL_PROBE_IMAGE" != *@sha256:* ]]; then
+            echo "::error title=minio-probe-image-unpinned::SEAMTECH_CURL_PROBE_IMAGE must be digest-pinned by the image pin workflow."
+            exit 1
+          fi
+          probe_curl() {
+            docker run --rm --network "$container_network" "$SEAMTECH_CURL_PROBE_IMAGE" "$@"
+          }
+          echo "Waiting for MinIO readiness from a helper container on $container_network via minio-ci:9000."
+          ready=0
+          for attempt in $(seq 1 60); do
+            set +e
+            ready_code=$(probe_curl --silent --show-error --connect-timeout 2 --max-time 5 \
+              --output /dev/null --write-out '%{http_code}' http://minio-ci:9000/minio/health/ready 2>/dev/null)
+            ready_rc=$?
+            set -e
+            if [ "$ready_rc" -eq 0 ] && [ "$ready_code" = "200" ]; then
+              ready=1
+              break
+            fi
+            if [ "$((attempt % 10))" -eq 0 ]; then
+              echo "minio-ci network readiness after $((attempt * 2))s: HTTP ${ready_code:-000} (curl rc=$ready_rc)"
+            fi
+            sleep 2
+          done
+          if [ "$ready" -ne 1 ]; then
+            echo "::error title=minio-network-readiness-failed::minio-ci did not return HTTP 200 from the Compose network; last HTTP ${ready_code:-000}, curl rc=$ready_rc."
+            exit 1
+          fi
+          echo "MinIO network readiness passed: HTTP $ready_code."
           set +e
           SEAMTECH_MINIO_CONTAINER="$container_id" \
           SEAMTECH_MINIO_SERVICE=minio-ci \
           SEAMTECH_MINIO_URL=http://minio-ci:9000 \
-          SEAMTECH_MINIO_PROBE_URL="http://${container_ip}:9000" \
+          SEAMTECH_MINIO_DEFER_HTTP_PROBES=true \
             bash scripts/provisionner_stockage.sh 2>&1 | tee /tmp/provisionner-stockage.log
           provision_status=${PIPESTATUS[0]}
           set -e
           if [ "$provision_status" -ne 0 ]; then
-            port_mapping=$(docker port "$container_id" 9000/tcp 2>&1 || true)
             compose_status=$(docker compose ps --no-trunc minio-ci 2>&1 || true)
             detail=$(tail -n 60 /tmp/provisionner-stockage.log)
             {
-              echo "### Storage provisioning/probe failed (${{ matrix.platform }})"
-              echo
-              echo "Published API port: $port_mapping"
+              echo "### Storage provisioning failed (${{ matrix.platform }})"
               echo
               echo '```text'
               echo "$compose_status"
               echo "$detail"
               echo '```'
             } >> "$GITHUB_STEP_SUMMARY"
-            annotation_detail="published_port=${port_mapping}; $(tail -n 15 /tmp/provisionner-stockage.log | tr '\n' ' ' | cut -c 1-2000)"
+            annotation_detail=$(tail -n 15 /tmp/provisionner-stockage.log | tr '\n' ' ' | cut -c 1-1800)
             annotation_detail=${annotation_detail//'%'/'%25'}
             annotation_detail=${annotation_detail//$'\r'/'%0D'}
             annotation_detail=${annotation_detail//$'\n'/'%0A'}
             echo "::error title=storage-provisioning-failed::Provisioning returned $provision_status: $annotation_detail"
             exit "$provision_status"
           fi
-          echo "- Storage readiness and both private-bucket probes passed (MinIO 200, anonymous 403)." >> "$GITHUB_STEP_SUMMARY"
+          probe_bucket() {
+            local bucket="$1" output code body rc error_file
+            error_file="$(mktemp)"
+            set +e
+            output=$(probe_curl --silent --show-error --connect-timeout 5 --max-time 15 \
+              --write-out $'\n%{http_code}' "http://minio-ci:9000/$bucket/sonde-privee" 2>"$error_file")
+            rc=$?
+            set -e
+            if [[ "$output" == *$'\n'* ]]; then
+              code="${output##*$'\n'}"
+              body="${output%$'\n'*}"
+            else
+              code=000
+              body="$output"
+            fi
+            if [ "$rc" -ne 0 ] || [ "$code" = "000" ]; then
+              echo "::error title=minio-anonymous-probe-unreachable::bucket=$bucket HTTP ${code:-000}, curl rc=$rc; MinIO did not return an HTTP response."
+              cat "$error_file" >&2
+              rm -f "$error_file"
+              return 1
+            fi
+            if [ "$code" != "403" ] || [[ "$body" != *AccessDenied* ]]; then
+              printf '::error title=minio-anonymous-probe-unexpected::bucket=%s HTTP=%s; expected HTTP 403 and S3 AccessDenied. Body: %.700s\n' "$bucket" "$code" "$body"
+              rm -f "$error_file"
+              return 1
+            fi
+            echo "Anonymous access denied as expected: bucket=$bucket HTTP=403 S3-Code=AccessDenied."
+            rm -f "$error_file"
+          }
+          probe_bucket "$SEAMTECH_S3_BUCKET"
+          probe_bucket "$SEAMTECH_BACKUP_BUCKET"
+          echo "- Network-container MinIO readiness passed (HTTP 200); both private buckets returned HTTP 403 and AccessDenied." >> "$GITHUB_STEP_SUMMARY"
           publish_compose_failure() {
             local title="$1" reason="$2" command_output="$3" state logs annotation_detail
             state=$(docker compose ps --all --no-trunc 2>&1 || true)
@@ -1199,6 +1280,30 @@ jobs:
             exit "$health_status"
           fi
           echo "- Production healthchecks all healthy for ${{ matrix.platform }}." >> "$GITHUB_STEP_SUMMARY"
+      - name: Verify pinned PostgreSQL entrypoint privilege drop and non-root runtime (${{ matrix.platform }})
+        run: |
+          set -euo pipefail
+          entrypoint=/usr/local/bin/docker-entrypoint.sh
+          base_ref=$(awk '$1 == "FROM" && $2 ~ /^pgvector\// { print $2; exit }' deploy/postgres.Dockerfile)
+          docker compose exec -T postgres sh -ec "test -r '$entrypoint'"
+          echo "Pinned PostgreSQL upstream entrypoint ($entrypoint) at base $base_ref:"
+          docker compose exec -T postgres cat "$entrypoint"
+          docker compose exec -T postgres grep -nE 'exec[[:space:]]+gosu[[:space:]]+postgres' "$entrypoint"
+          postgres_uid=$(docker compose exec -T postgres awk '/^Uid:/{print $2; exit}' /proc/1/status | tr -d '\r')
+          if [ -z "$postgres_uid" ] || [ "$postgres_uid" -eq 0 ]; then
+            echo "::error title=postgres-still-root::PostgreSQL PID 1 is UID ${postgres_uid:-missing}; expected non-root after entrypoint gosu handoff."
+            exit 1
+          fi
+          entrypoint_sha=$(docker compose exec -T postgres sha256sum "$entrypoint" | awk '{print $1}')
+          {
+            echo "### PostgreSQL entrypoint/runtime evidence (${{ matrix.platform }})"
+            echo
+            echo "- Pinned base: \`$base_ref\`."
+            echo "- Entrypoint: \`$entrypoint\`; SHA-256: \`$entrypoint_sha\`."
+            echo "- Verified handoff statement: \`exec gosu postgres\`."
+            echo "- PostgreSQL PID 1 UID: \`$postgres_uid\` (non-root)."
+          } >> "$GITHUB_STEP_SUMMARY"
+          echo "PostgreSQL entrypoint handoff and non-root runtime verified on ${{ matrix.platform }} (uid=$postgres_uid)."
       - name: Production entrypoint smoke test (${{ matrix.platform }})
         run: |
           set -euo pipefail
@@ -1240,6 +1345,20 @@ jobs:
       - name: Stop production stack
         if: always()
         run: docker compose down -v --remove-orphans
+
+  native-arm64-runner-check:
+    name: Minimal native ubuntu-24.04-arm availability check
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 5
+    continue-on-error: true
+    steps:
+      - name: Confirm native arm64 architecture
+        run: |
+          set -euo pipefail
+          arch=$(uname -m)
+          echo "Native runner reports uname -m=$arch"
+          test "$arch" = "aarch64"
+          echo "Native GitHub-hosted ARM64 runner available: $arch"
 
   integration:
     runs-on: ubuntu-24.04

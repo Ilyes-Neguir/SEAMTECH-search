@@ -374,7 +374,7 @@ def construire_fiche_de_reprise(
     fiche.anomalies.append(
         Anomalie(
             code="fiche_de_fabrication_absente",
-            gravite="haute",
+            gravite="forte",
             message=(
                 "Ce dossier ne contient pas de fiche de fabrication (« …ffab.pdf ») : la fiche "
                 "a été créée depuis les documents réellement présents pour ne rien perdre. "

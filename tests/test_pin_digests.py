@@ -10,6 +10,8 @@ def test_digest_pinner_refuses_single_arch_and_requires_both_platforms() -> None
     assert "application/vnd.docker.distribution.manifest.list.v2+json" in script
     assert '("linux", "amd64")' in script
     assert '("linux", "arm64")' in script
+    assert "curlimages/curl:8.12.1" in script
+    assert 'Path(".github/workflows/ci.yml")' in script
 
 
 def test_digest_workflow_pushes_pins_and_waits_for_ci_on_selected_branch() -> None:

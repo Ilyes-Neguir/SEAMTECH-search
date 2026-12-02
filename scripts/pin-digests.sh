@@ -13,6 +13,7 @@ command -v python3 >/dev/null || { echo "python3 is required" >&2; exit 1; }
 images=(
   'python:3.12-slim'
   'node:22-alpine'
+  'curlimages/curl:8.12.1'
   'pgvector/pgvector:pg16'
   'redis:7-alpine'
   'golang:1.26-bookworm'
@@ -74,14 +75,15 @@ for line in Path(sys.argv[1]).read_text().splitlines():
     image, digest = line.split("\t", 1)
     pins[image] = digest
 
-# Include every Dockerfile and Compose file. CI service images are not build
-# bases; their versions are separately scanned in the CI workflow. MinIO itself
+# Include every Dockerfile, Compose file, and the digest-pinned CI curl helper.
+# Other CI service images are separately scanned. MinIO itself
 # is built locally from source;
 # its two upstream build stages are pinned above, not its non-existent registry
 # release image.
 files = [
     Path("Dockerfile"),
     Path("frontend/Dockerfile"),
+    Path(".github/workflows/ci.yml"),
     Path("docker-compose.yml"),
     Path("docker-compose.prod.yml"),
     Path("scripts/construire_image_minio.sh"),
