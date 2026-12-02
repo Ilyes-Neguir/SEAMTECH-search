@@ -937,6 +937,8 @@ jobs:
       SEAMTECH_CORPUS_HOST_PATH: ./data/empty-corpus
     steps:
       - uses: actions/checkout@v7
+      - name: Check required production Compose variables
+        run: python scripts/check_compose_env.py
       - name: Set up QEMU for cross-architecture builds and runtime smoke
         uses: docker/setup-qemu-action@v4
       - name: Set up Docker Buildx
