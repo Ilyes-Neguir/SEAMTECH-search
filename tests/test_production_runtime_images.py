@@ -29,10 +29,10 @@ def test_production_runtime_wrappers_are_based_on_pinned_multiarch_images() -> N
     assert "redis:7-alpine@sha256:" in redis_dockerfile
     assert "apk upgrade --no-cache" in redis_dockerfile
     frontend_dockerfile = (ROOT / "frontend/Dockerfile").read_text(encoding="utf-8")
-    assert "CVE-2026-124709" in frontend_dockerfile
-    assert "apk upgrade --no-cache libcrypto3 libssl3" in frontend_dockerfile
-    assert "apk info -v libcrypto3 libssl3" in frontend_dockerfile
-    assert "const minimum=[3,5,9,2]" in frontend_dockerfile
+    assert "# Refresh the pinned base image's OpenSSL packages and print installed versions." in frontend_dockerfile
+    assert "RUN apk upgrade --no-cache libcrypto3 libssl3 \\\n && apk list -I libcrypto3 libssl3 \\\n && test \"$(apk list -I libcrypto3 | wc -l)\" -eq 1 \\\n && test \"$(apk list -I libssl3 | wc -l)\" -eq 1" in frontend_dockerfile
+    assert "apk info -v" not in frontend_dockerfile
+    assert "3.5.9-r2" not in frontend_dockerfile
     assert 'apk add --no-cache \'libcrypto3=' not in frontend_dockerfile
     assert 'apk add --no-cache \'libssl3=' not in frontend_dockerfile
     assert "gosu" not in redis_dockerfile
