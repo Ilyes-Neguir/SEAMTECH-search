@@ -4390,6 +4390,8 @@ jobs:
             exit 1
           fi
           echo "Garde-fou OCR étage 3 : ROUGE puis VERT prouvé"
+          echo "NEGATIVE CONTROL: red as expected" >> "$GITHUB_STEP_SUMMARY"
+          echo "GUARD: green" >> "$GITHUB_STEP_SUMMARY"
 
   securite-dependances:
     name: securite-dependances

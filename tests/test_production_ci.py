@@ -82,3 +82,11 @@ def test_production_ci_builds_both_architectures_scans_and_restores_synthetic_da
     assert arm_probe["continue-on-error"] is True
     assert job["env"]["SEAMTECH_CORPUS_HOST_PATH"] == "./data/empty-corpus"
     assert job["env"]["SEAMTECH_CORPUS_HOST_PATH"] != "./donnees/etape0"
+
+
+def test_ocr_negative_control_publishes_red_then_green_summary() -> None:
+    workflow = yaml.safe_load((ROOT / ".github/workflows/ci.yml").read_text(encoding="utf-8"))
+    ocr_job = workflow["jobs"]["ocr"]
+    guard = next(step for step in ocr_job["steps"] if step.get("name", "").startswith("Garde-fou OCR étage 3"))
+    assert 'echo "NEGATIVE CONTROL: red as expected" >> "$GITHUB_STEP_SUMMARY"' in guard["run"]
+    assert 'echo "GUARD: green" >> "$GITHUB_STEP_SUMMARY"' in guard["run"]
