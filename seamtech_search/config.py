@@ -262,6 +262,13 @@ class AppConfig(BaseModel):
             parts = [p.strip() for p in raw.split(sep)] if sep else [raw] if raw else []
             data["root_paths"] = [p for p in parts if p]
 
+        # Render (and other PaaS runtimes) inject PORT rather than knowing
+        # about this application's SEAMTECH_PORT setting. When PORT is present,
+        # default to a public bind unless the operator explicitly chose a host.
+        # Explicit SEAMTECH_HOST/SEAMTECH_PORT always take precedence.
+        if os.environ.get("PORT"):
+            data["host"] = os.environ.get("SEAMTECH_HOST", "0.0.0.0")
+            data["port"] = int(os.environ["PORT"])
         if os.environ.get("SEAMTECH_HOST"):
             data["host"] = os.environ["SEAMTECH_HOST"]
         if os.environ.get("SEAMTECH_ALLOWED_HOSTS"):
@@ -476,6 +483,9 @@ def exiger_secrets_production(config: AppConfig) -> None:
     logs`), un service ouvert avec des secrets publics ne se voit pas.
     """
     problemes: list[str] = []
+    mode_production = os.environ.get("SEAMTECH_PRODUCTION", "").strip().lower() in {"1", "true", "yes"}
+    if mode_production and not config.allowed_hosts:
+        problemes.append("SEAMTECH_ALLOWED_HOSTS absent ou vide en mode production")
     if config.auth_token is None:
         if config.host not in _HOTES_LOOPBACK:
             problemes.append("auth_token absent alors que host n'est pas en loopback")

@@ -1,0 +1,23 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": ["config:recommended"],
+  "enabledManagers": ["dockerfile", "docker-compose", "github-actions", "npm", "pip_requirements", "custom.regex"],
+  "customManagers": [
+    {
+      "customType": "regex",
+      "description": "Track the two base images in the generated MinIO multi-stage Dockerfile",
+      "managerFilePatterns": ["/scripts/construire_image_minio\\.sh$/"],
+      "matchStrings": ["FROM (?<depName>[^\\s]+):(?<currentValue>[^\\s]+)(?: AS [^\\s]+)?\\n"],
+      "datasourceTemplate": "docker"
+    }
+  ],
+  "packageRules": [
+    {
+      "description": "Pin container tags to immutable registry digests and keep digest refreshes reviewable",
+      "matchDatasources": ["docker"],
+      "pinDigests": true,
+      "automerge": false,
+      "schedule": ["before 6am on monday"]
+    }
+  ]
+}

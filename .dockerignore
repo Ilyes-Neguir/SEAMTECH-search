@@ -7,4 +7,6 @@ __pycache__
 .codex-tmp
 data
 logs
+# Operator/client corpus is a runtime bind mount, never an image build context.
+donnees/etape0
 config/config.json

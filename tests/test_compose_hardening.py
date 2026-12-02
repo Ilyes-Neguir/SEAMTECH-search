@@ -66,7 +66,7 @@ def test_every_image_reference_is_pinned(services: dict) -> None:
 
 def test_minio_image_is_pinned_to_a_release(services: dict) -> None:
     image = services["minio"]["image"]
-    assert image.startswith("quay.io/minio/minio:RELEASE."), image
+    assert image == "seamtech-minio:local", image
     assert "latest" not in image
 
 
@@ -131,14 +131,10 @@ def test_published_ports_are_bound_to_loopback(services: dict) -> None:
 
 
 def test_frontend_declares_the_ui_sign_in_secrets(services: dict) -> None:
-    """Audit issue #5 (Option B): the login gate must be configured, not optional."""
+    """Session signing is mandatory; the shared rescue password is optional."""
     environment = services["frontend"]["environment"]
-    for variable in ("SEAMTECH_UI_PASSWORD", "SEAMTECH_SESSION_SECRET"):
-        value = environment.get(variable)
-        assert value, f"frontend is missing {variable}"
-        # ${VAR:?...} makes compose refuse to start when it is unset, which is
-        # what keeps a deployment from coming up with sign-in disabled.
-        assert ":?" in str(value), f"{variable} should be mandatory: {value}"
+    assert ":?" in str(environment["SEAMTECH_SESSION_SECRET"])
+    assert environment["SEAMTECH_UI_PASSWORD"] == "${SEAMTECH_UI_PASSWORD:-}"
 
 
 def test_required_secrets_are_mandatory_in_compose(services: dict) -> None:
@@ -148,7 +144,7 @@ def test_required_secrets_are_mandatory_in_compose(services: dict) -> None:
         "minio": ["MINIO_ROOT_USER", "MINIO_ROOT_PASSWORD"],
         "redis": ["REDIS_PASSWORD"],
         "web": ["SEAMTECH_AUTH_TOKEN"],
-        "frontend": ["SEAMTECH_AUTH_TOKEN", "SEAMTECH_UI_PASSWORD", "SEAMTECH_SESSION_SECRET"],
+        "frontend": ["SEAMTECH_AUTH_TOKEN", "SEAMTECH_SESSION_SECRET"],
     }
     problems = []
     for service, variables in required.items():

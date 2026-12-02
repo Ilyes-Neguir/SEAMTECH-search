@@ -40,13 +40,16 @@ fi
 
 # --- MinIO officiel (même CDN) ---
 MINIO_TAG="RELEASE.2025-09-07T16-13-09Z"
+# Exact commit behind MINIO_TAG: go install requires a module version or revision,
+# not the upstream RELEASE.* git tag name.
+MINIO_GO_INSTALL_COMMIT="07c3a429bfed433e49018cb0f78a52145d4bedeb"
 MINIO_BIN="$RACINE/minio"
 if [[ ! -x "$MINIO_BIN" ]]; then
   echo "[outillage] tentative MinIO $MINIO_TAG linux-amd64"
   if ! gh release download "$MINIO_TAG" -R minio/minio -p 'minio.linux-amd64.*' -D "$RACINE" ; then
     echo "[outillage] ÉCHEC MinIO : CDN GitHub Releases injoignable ; go n'est pas présent pour compiler." >&2
     echo "[outillage] Ressource nécessaire : le même CDN, OU un binaire MinIO déjà sur la machine," >&2
-    echo "[outillage]   OU golang pour 'go install github.com/minio/minio@${MINIO_TAG}'." >&2
+    echo "[outillage]   OU golang pour 'go install github.com/minio/minio@${MINIO_GO_INSTALL_COMMIT}'." >&2
     echo "[outillage] s3rver/moto ne seront PAS utilisés comme substitut MinIO." >&2
   else
     mv "$RACINE"/minio.linux-amd64.* "$MINIO_BIN"

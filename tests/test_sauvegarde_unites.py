@@ -222,6 +222,45 @@ def test_retention_conserve_les_n_dernieres() -> None:
     assert len(purges) == 6  # 3 dumps + 3 manifestes purgés
 
 
+def test_retention_automatique_exige_la_preuve_de_restauration(tmp_path: Path) -> None:
+    manifeste = tmp_path / "seamtech-search-test.dump.manifest.json"
+    manifeste.write_text(json.dumps({
+        "complet": True,
+        "protection_globale_prouvee": True,
+        "retention_automatique_autorisee": False,
+    }), encoding="utf-8")
+    assert sauvegarde._retention_preuve_disponible(None, tmp_path, None) is False
+
+    etat = json.loads(manifeste.read_text(encoding="utf-8"))
+    etat["retention_automatique_autorisee"] = True
+    manifeste.write_text(json.dumps(etat), encoding="utf-8")
+    assert sauvegarde._retention_preuve_disponible(None, tmp_path, None) is True
+
+
+def test_retention_isole_quotidiennes_et_hebdomadaires(tmp_path: Path) -> None:
+    """Les deux politiques ne comptent ni ne suppriment le type opposé."""
+    for i in range(3):
+        nom = f"seamtech-search-202609{20 + i}-120000.dump"
+        (tmp_path / nom).write_bytes(b"dump")
+        (tmp_path / f"{nom}.manifest.json").write_text(
+            json.dumps({"complet": True, "protection_globale_prouvee": True}), encoding="utf-8"
+        )
+    for i in range(2):
+        nom = f"seamtech-search-202610{10 + i}-120000.dump"
+        (tmp_path / nom).write_bytes(b"dump")
+        (tmp_path / f"{nom}.manifest.json").write_text(
+            json.dumps({"complet": True, "protection_globale_prouvee": True,
+                        sauvegarde.NATURE_MANIFESTE: "complete_hebdomadaire"}), encoding="utf-8"
+        )
+
+    purges = appliquer_retention(conserver=1, dossier_local=tmp_path, nature=None)
+    restantes = sorted(path.name for path in tmp_path.glob("*.dump"))
+    assert len(restantes) == 3
+    assert sum("202609" in name for name in restantes) == 1
+    assert sum("202610" in name for name in restantes) == 2
+    assert len(purges) == 4
+
+
 def test_retention_jamais_la_derniere() -> None:
     client = S3EnMemoire()
     _semer_sauvegardes(client, 1)

@@ -30,6 +30,8 @@ from fastapi.testclient import TestClient
 from seamtech_search.comptes.comptes import IDENTIFIANT_SECOURS, creer_utilisateur
 from seamtech_search.config import AppConfig
 
+pytestmark = pytest.mark.role_enforcement
+
 JETON_SERVICE = "jeton-service-matrice-roles"
 
 # POST qui sont des lectures ou de l'état PERSONNEL (aucune écriture

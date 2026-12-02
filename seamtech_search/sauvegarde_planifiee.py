@@ -51,7 +51,7 @@ logger = logging.getLogger(__name__)
 
 INTERVALLE_HEURES_DEFAUT = 24.0
 VERIFICATION_MINUTES_DEFAUT = 60.0
-RETENTION_DEFAUT = 5
+RETENTION_DEFAUT = 7
 
 
 def sauvegarde_due(config: AppConfig, intervalle_heures: float) -> bool:
@@ -66,6 +66,15 @@ def sauvegarde_due(config: AppConfig, intervalle_heures: float) -> bool:
         # sauvegarde — une sauvegarde de trop ne coûte qu'un dump.
         return True
     return bool(age >= intervalle_heures)
+
+
+def _valider_cible_sauvegarde_production() -> None:
+    """Fail startup if production backup transport is missing or local-only."""
+    if os.environ.get("SEAMTECH_PRODUCTION", "").strip().lower() not in {"1", "true", "yes"}:
+        return
+    client = _client_s3_depuis_env()
+    if client is None:
+        raise RuntimeError("cible hors-site obligatoire en production; sauvegarde locale seule refusée")
 
 
 def _sauver_reel(config: AppConfig) -> dict:
@@ -191,6 +200,7 @@ def main(argv: list[str] | None = None) -> int:
     )
     config = AppConfig.load(args.config or default_config_path())
     exiger_secrets_production(config)
+    _valider_cible_sauvegarde_production()
     if not config.database_url:
         logger.info("Mode SQLite : le planificateur n'a rien à faire, arrêt propre.")
         return 0

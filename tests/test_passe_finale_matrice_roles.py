@@ -31,7 +31,7 @@ from seamtech_search.config import AppConfig
 from seamtech_search.indexer import SearchIndex
 from tests.conftest import _creer_base_jetable, _supprimer_base_jetable, semer_corpus
 
-pytestmark = pytest.mark.postgres
+pytestmark = [pytest.mark.postgres, pytest.mark.role_enforcement]
 
 JETON = "jeton-matrice-finale"
 CODE = "0701-GV-001"

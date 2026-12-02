@@ -314,32 +314,65 @@ def test_outil_de_sauvegarde_utilise_l_identite_dediee_et_jamais_l_administrateu
         "seamtech_search.config.AppConfig.load",
         classmethod(lambda cls, path=None: config),  # type: ignore[arg-type]
     )
-    for variable in ("SEAMTECH_BACKUP_ACCESS_KEY", "SEAMTECH_BACKUP_SECRET_KEY", "SEAMTECH_BACKUP_BUCKET"):
+    for variable in ("SEAMTECH_BACKUP_ENDPOINT_URL", "SEAMTECH_BACKUP_ACCESS_KEY",
+                     "SEAMTECH_BACKUP_SECRET_KEY", "SEAMTECH_BACKUP_BUCKET", "SEAMTECH_BACKUP_REGION",
+                     "SEAMTECH_BACKUP_ENCRYPTION_KEY"):
         monkeypatch.delenv(variable, raising=False)
 
-    # 1. Sans identité de sauvegarde : repli sur l'identité APPLICATIVE (et
-    #    jamais sur l'administrateur), sur le bucket applicatif.
-    sans_dedie = sv._client_s3_depuis_env()
-    assert sans_dedie is not None
-    assert sans_dedie.access_key_id == CLE_APP
-    assert sans_dedie.bucket_name == "seamtech-documents"
+    # Sans endpoint spécifique, le client ne recycle ni l'endpoint ni l'identité applicative.
+    assert sv._client_s3_depuis_env() is None
 
-    # 2. Avec l'identité de sauvegarde : c'est ELLE qui est utilisée, sur SON bucket.
-    monkeypatch.setenv("SEAMTECH_BACKUP_ACCESS_KEY", "CLE-SAUVEGARDE")
-    monkeypatch.setenv("SEAMTECH_BACKUP_SECRET_KEY", "SECRET-SAUVEGARDE")
-    monkeypatch.setenv("SEAMTECH_BACKUP_BUCKET", "seamtech-backups")
+    for variable, value in {
+        "SEAMTECH_BACKUP_ENDPOINT_URL": "https://backup.example.test",
+        "SEAMTECH_BACKUP_ACCESS_KEY": "CLE-SAUVEGARDE",
+        "SEAMTECH_BACKUP_SECRET_KEY": "SECRET-SAUVEGARDE",
+        "SEAMTECH_BACKUP_BUCKET": "seamtech-backups",
+        "SEAMTECH_BACKUP_REGION": "region-test-1",
+        "SEAMTECH_BACKUP_ENCRYPTION_KEY": "une-cle-factice-de-test-de-32-caracteres",
+    }.items():
+        monkeypatch.setenv(variable, value)
     dedie = sv._client_s3_depuis_env()
     assert dedie is not None
-    assert dedie.access_key_id == "CLE-SAUVEGARDE"
-    assert dedie.secret_access_key == "SECRET-SAUVEGARDE"
-    assert dedie.bucket_name == "seamtech-backups"
+    assert dedie.client.access_key_id == "CLE-SAUVEGARDE"
+    assert dedie.client.secret_access_key == "SECRET-SAUVEGARDE"
+    assert dedie.client.bucket_name == "seamtech-backups"
+    assert dedie.client.endpoint_url == "https://backup.example.test"
+    assert dedie.client.region_name == "region-test-1"
 
-    # 3. Un secret seul ne suffit pas : pas de mélange des deux identités.
+    # Une configuration partielle échoue fermée, jamais de mélange d'identités.
     monkeypatch.delenv("SEAMTECH_BACKUP_SECRET_KEY")
-    melange = sv._client_s3_depuis_env()
-    assert melange is not None
-    assert melange.access_key_id == CLE_APP
-    assert melange.secret_access_key == SECRET_APP
+    with pytest.raises(sv.SauvegardeError, match="dédiés requis"):
+        sv._client_s3_depuis_env()
+
+
+def test_cible_sauvegarde_locale_interdite_en_production_sans_derogation(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, caplog
+) -> None:
+    from seamtech_search import sauvegarde as sv
+
+    config = AppConfig(root_paths=[tmp_path], min_free_bytes=0)
+    monkeypatch.setattr(
+        "seamtech_search.config.AppConfig.load",
+        classmethod(lambda cls, path=None: config),  # type: ignore[arg-type]
+    )
+    for variable, value in {
+        "SEAMTECH_PRODUCTION": "true",
+        "SEAMTECH_BACKUP_ENDPOINT_URL": "http://minio:9000",
+        "SEAMTECH_BACKUP_ACCESS_KEY": "backup-access",
+        "SEAMTECH_BACKUP_SECRET_KEY": "backup-secret",
+        "SEAMTECH_BACKUP_BUCKET": "backup-bucket",
+        "SEAMTECH_BACKUP_REGION": "us-east-1",
+        "SEAMTECH_BACKUP_ENCRYPTION_KEY": "une-cle-factice-de-test-de-32-caracteres",
+    }.items():
+        monkeypatch.setenv(variable, value)
+    monkeypatch.delenv("SEAMTECH_ALLOW_LOCAL_BACKUP", raising=False)
+    with pytest.raises(sv.SauvegardeError, match="interdite en production"):
+        sv._client_s3_depuis_env()
+
+    monkeypatch.setenv("SEAMTECH_ALLOW_LOCAL_BACKUP", "true")
+    client = sv._client_s3_depuis_env()
+    assert client is not None
+    assert "DÉROGATION" in caplog.text
 
 
 def test_health_qualifie_les_identifiants_et_signale_l_absence() -> None:

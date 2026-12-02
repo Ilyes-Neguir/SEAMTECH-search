@@ -1407,6 +1407,7 @@ def restaurer_complet(
     data_cible: Path | None = None,
     fichiers_cible: Path | None = None,
     client_s3=None,
+    client_sauvegarde=None,
     verifier_apres: bool = True,
     chemin_dump_local: Path | None = None,
 ) -> dict:
@@ -1430,7 +1431,10 @@ def restaurer_complet(
         candidat = Path(racine_sauvegarde) / manifeste["dump"]["fichier"]
         chemin_dump_local = candidat if candidat.is_file() else None
     rapport["base"] = restaurer(
-        base_cible_url, manifeste, chemin_dump_local=chemin_dump_local, client_s3=client_s3
+        base_cible_url,
+        manifeste,
+        chemin_dump_local=chemin_dump_local,
+        client_s3=client_sauvegarde if client_sauvegarde is not None else client_s3,
     )
     if data_cible is not None and (manifeste.get("data") or {}).get("copies"):
         rapport["data"] = restaurer_data(manifeste, Path(racine_sauvegarde), Path(data_cible))
@@ -1848,7 +1852,11 @@ def _sauver_corps(
         chemin_manifeste.write_text(json.dumps(manifeste, ensure_ascii=False, indent=1), encoding="utf-8")
         # Une copie partielle/non coordonnée ne doit jamais remplacer une
         # sauvegarde globale lors de l'élagage automatique.
-        purges = appliquer_retention(client_s3, retention, dossier_local=dossier_local) if manifeste["complet"] and manifeste["protection_globale_prouvee"] and manifeste["retention_automatique_autorisee"] else []
+        purges = (
+            appliquer_retention(client_s3, retention, dossier_local=dossier_local, nature=nature)
+            if _retention_preuve_disponible(client_s3, dossier_local, nature)
+            else []
+        )
         manifeste["retention_purgees"] = purges
         chemin_manifeste.write_text(json.dumps(manifeste, ensure_ascii=False, indent=1), encoding="utf-8")
         _publier(
@@ -1862,7 +1870,11 @@ def _sauver_corps(
             }
         )
     else:
-        purges = appliquer_retention(None, retention, dossier_local=dossier_local) if manifeste["complet"] and manifeste["protection_globale_prouvee"] and manifeste["retention_automatique_autorisee"] else []
+        purges = (
+            appliquer_retention(None, retention, dossier_local=dossier_local, nature=nature)
+            if _retention_preuve_disponible(None, dossier_local, nature)
+            else []
+        )
         manifeste["retention_purgees"] = purges
         chemin_manifeste.write_text(json.dumps(manifeste, ensure_ascii=False, indent=1), encoding="utf-8")
         _publier(
@@ -1878,10 +1890,51 @@ def _sauver_corps(
     return manifeste
 
 
+def _retention_preuve_disponible(client_s3, dossier_local: Path | str, nature: str | None) -> bool:
+    """True only if a matching backup manifest records a successful restore.
+
+    This is the gate for *automatic* cleanup. A freshly written backup is not
+    enough: the coordinated restore path must have rewritten its manifest with
+    verification evidence first. An unreadable candidate fails closed.
+    """
+    import tempfile
+
+    candidats: list[dict] = []
+    dossier = Path(dossier_local)
+    if dossier.is_dir():
+        for chemin in dossier.glob("*.dump.manifest.json"):
+            try:
+                candidats.append(json.loads(chemin.read_text(encoding="utf-8")))
+            except (OSError, ValueError):
+                return False
+    if client_s3 is not None and hasattr(client_s3, "list_keys"):
+        cles = client_s3.list_keys(PREFIXE_SAUVEGARDES)
+        with tempfile.TemporaryDirectory(prefix="seamtech-retention-proof-") as tmp:
+            for cle in sorted(c for c in cles if c.endswith(".dump")):
+                cle_manifeste = f"{cle}.manifest.json"
+                if cle_manifeste not in cles:
+                    return False
+                chemin = Path(tmp) / "manifeste.json"
+                try:
+                    client_s3.download_file(cle_manifeste, chemin)
+                    candidats.append(json.loads(chemin.read_text(encoding="utf-8")))
+                except (OSError, ValueError, AttributeError, RuntimeError):
+                    return False
+    return any(
+        etat.get(NATURE_MANIFESTE) == nature
+        and etat.get("complet") is True
+        and etat.get("protection_globale_prouvee") is True
+        and etat.get("retention_automatique_autorisee") is True
+        for etat in candidats
+    )
+
+
 def appliquer_retention(
     client_s3=None,
-    conserver: int = 5,
+    conserver: int = 7,
     dossier_local: Path | str | None = None,
+    *,
+    nature: str | None = None,
 ) -> list[str]:
     """Purge symétrique (S3 et local) : garde les ``conserver`` sauvegardes
     les plus récentes, supprime les plus anciennes — JAMAIS la dernière.
@@ -1913,7 +1966,7 @@ def appliquer_retention(
                     return []
                 if type(complet) is not bool or type(qualification) is not bool or complet != qualification:
                     return []
-                if complet and qualification:
+                if complet and qualification and etat.get(NATURE_MANIFESTE) == nature:
                     complets_s3.append(cle)
 
     if dossier_local is not None:
@@ -1929,7 +1982,7 @@ def appliquer_retention(
                     return []
                 if type(complet) is not bool or type(qualification) is not bool or complet != qualification:
                     return []
-                if complet and qualification:
+                if complet and qualification and etat.get(NATURE_MANIFESTE) == nature:
                     complets_locaux.append(dump_f)
 
     if client_s3 is not None:
@@ -2205,59 +2258,60 @@ def verifier(base_url: str, manifeste: dict, racines_archive: list[Path] | None 
 # ---------------------------------------------------------------------------
 
 def _client_s3_depuis_env():
-    """Client S3 si la configuration hors-site est présente, sinon None
-    (sauvegarde locale seule — l'envoi hors-site est alors signalé absent).
-    Tolérant à l'absence de config applicative : la restauration/la
-    vérification locales doivent fonctionner avec la seule URL de base.
+    """Client S3 dédié aux sauvegardes, chiffrant chaque objet avant transfert.
 
-    IDENTITÉ : depuis le correctif de séparation des identités (revue du
-    2026-10-07), l'application ne dispose que de droits sur SON bucket
-    (``SEAMTECH_S3_BUCKET``). La sauvegarde hors-site vit dans un AUTRE bucket
-    et utilise donc, quand elles sont fournies, les variables dédiées
-    ``SEAMTECH_BACKUP_ACCESS_KEY`` / ``SEAMTECH_BACKUP_SECRET_KEY`` (et
-    ``SEAMTECH_BACKUP_BUCKET``), provisionnées par
-    ``scripts/provisionner_stockage.sh``. Sans ces variables, le repli est
-    l'identité APPLICATIVE, jamais l'administrateur : l'envoi échouera
-    franchement (AccessDenied) si elle n'a pas de droits sur le bucket de
-    sauvegarde — c'est préférable à une élévation de privilèges silencieuse.
+    Aucun endpoint, identifiant ou bucket applicatif n'est réutilisé comme
+    destination de secours. Un endpoint distinct et une identité dédiée sont
+    obligatoires lorsqu'un transport distant est configuré.
     """
+    from urllib.parse import urlparse
+
     from .config import AppConfig
+    from .sauvegarde_chiffree import EncryptedBackupClient
     from .storage import S3StorageClient
+
+    endpoint = (os.environ.get("SEAMTECH_BACKUP_ENDPOINT_URL") or "").strip()
+    production = os.environ.get("SEAMTECH_PRODUCTION", "").strip().lower() in {"1", "true", "yes"}
+    if not endpoint:
+        if production:
+            raise SauvegardeError("SEAMTECH_BACKUP_ENDPOINT_URL requis en production; sauvegarde hors-site refusée")
+        logger.info("Endpoint de sauvegarde absent : sauvegarde locale uniquement")
+        return None
+
+    acces = (os.environ.get("SEAMTECH_BACKUP_ACCESS_KEY") or "").strip()
+    secret = (os.environ.get("SEAMTECH_BACKUP_SECRET_KEY") or "").strip()
+    bucket = (os.environ.get("SEAMTECH_BACKUP_BUCKET") or "").strip()
+    region = (os.environ.get("SEAMTECH_BACKUP_REGION") or "").strip()
+    key = os.environ.get("SEAMTECH_BACKUP_ENCRYPTION_KEY", "")
+    if not all((acces, secret, bucket, region)):
+        raise SauvegardeError("Identifiants, bucket et région SEAMTECH_BACKUP_* dédiés requis")
+    if len(key.strip()) < 32:
+        raise SauvegardeError("SEAMTECH_BACKUP_ENCRYPTION_KEY requis (minimum 32 caractères)")
+
+    hote = (urlparse(endpoint).hostname or "").lower()
+    local = hote in {"localhost", "127.0.0.1", "::1"} or hote.startswith("minio") or hote.endswith(".minio")
+    autorise_local = os.environ.get("SEAMTECH_ALLOW_LOCAL_BACKUP", "").strip().lower() in {"1", "true", "yes"}
+    if production and local and not autorise_local:
+        raise SauvegardeError(
+            "destination de sauvegarde locale (MinIO/serveur courant) interdite en production; "
+            "configurer une destination indépendante ou SEAMTECH_ALLOW_LOCAL_BACKUP=true après dérogation"
+        )
+    if production and local and autorise_local:
+        logger.warning("DÉROGATION : sauvegardes de production dirigées vers une cible locale; pas de protection hors serveur")
 
     try:
         config = AppConfig.load()
     except FileNotFoundError as exc:
-        # Pas de config applicative = pas de hors-site : la sauvegarde locale
-        # et la restauration restent possibles avec la seule URL de base.
-        # (Une config PRÉSENTE mais invalide, elle, reste une erreur.)
-        logger.info("Config applicative absente (%s) : envoi hors-site désactivé", exc)
-        return None
-    if not config.s3_endpoint_url:
-        return None
-
-    acces_sauvegarde = (os.environ.get("SEAMTECH_BACKUP_ACCESS_KEY") or "").strip()
-    secret_sauvegarde = (os.environ.get("SEAMTECH_BACKUP_SECRET_KEY") or "").strip()
-    bucket_sauvegarde = (os.environ.get("SEAMTECH_BACKUP_BUCKET") or "").strip()
-    # Copie : la configuration chargée n'est jamais modifiée sur place (un
-    # appelant qui la garde ne doit pas hériter de l'identité de sauvegarde).
-    remplacements: dict[str, str] = {}
-    if acces_sauvegarde and secret_sauvegarde:
-        remplacements["s3_access_key"] = acces_sauvegarde
-        remplacements["s3_secret_key"] = secret_sauvegarde
-        logger.info("Identité de sauvegarde DÉDIÉE utilisée (SEAMTECH_BACKUP_ACCESS_KEY)")
-    else:
-        logger.warning(
-            "SEAMTECH_BACKUP_ACCESS_KEY/SECRET_KEY absents : repli sur l'identité APPLICATIVE "
-            "(SEAMTECH_S3_ACCESS_KEY). Aucun repli sur l'administrateur. Si cette identité n'a "
-            "pas de droits sur le bucket de sauvegarde, l'envoi hors-site échouera — c'est le "
-            "signe qu'il faut provisionner l'identité de sauvegarde."
-        )
-    if bucket_sauvegarde:
-        remplacements["s3_bucket"] = bucket_sauvegarde
-        logger.info("Bucket de sauvegarde : %s", bucket_sauvegarde)
-    if remplacements:
-        config = config.model_copy(update=remplacements)
-    return S3StorageClient(config=config)
+        raise SauvegardeError("configuration applicative absente : impossible de créer le client S3 de sauvegarde") from exc
+    config = config.model_copy(update={
+        "s3_endpoint_url": endpoint,
+        "s3_access_key": acces,
+        "s3_secret_key": secret,
+        "s3_bucket": bucket,
+        "s3_region": region,
+    })
+    logger.info("Client de sauvegarde dédié activé pour le bucket configuré")
+    return EncryptedBackupClient(S3StorageClient(config=config), key)
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -2270,7 +2324,7 @@ def main(argv: list[str] | None = None) -> int:
                           help="URL PostgreSQL ; préférer SEAMTECH_DATABASE_URL pour éviter le mot de passe en argument")
     p_sauver.add_argument("--archive", nargs="+", required=True, help="racine(s) de l'archive, en lecture seule")
     p_sauver.add_argument("--dossier", default="data/backups")
-    p_sauver.add_argument("--retention", type=int, default=5)
+    p_sauver.add_argument("--retention", type=int, default=7)
     p_sauver.add_argument("--sans-s3", action="store_true", help="pas d'envoi hors-site (sauvegarde locale seule)")
     p_sauver.add_argument(
         "--avec-references",
@@ -2374,13 +2428,29 @@ def main(argv: list[str] | None = None) -> int:
             racine_bundle = Path(args.manifeste).parent if args.manifeste else None
             if racine_bundle is None:
                 raise SauvegardeError("restauration coordonnée : fournir --manifeste (bundle local)")
+            client_documents = None
+            if args.restaurer_objets:
+                from .config import AppConfig
+                from .storage import S3StorageClient
+
+                try:
+                    config_documents = AppConfig.load()
+                except FileNotFoundError as exc:
+                    raise SauvegardeError(
+                        "restauration coordonnée : configuration du bucket DOCUMENTS absente"
+                    ) from exc
+                client_documents = S3StorageClient(config=config_documents)
+                plan_objets = _plan_restaurer_objets(manifeste, racine_bundle)
+                _verifier_cles_client_objets(plan_objets, client_documents)
+                _verifier_publication_objets_exclusive(plan_objets, client_documents)
             rapport = restaurer_complet(
                 args.base_cible,
                 manifeste,
                 racine_bundle,
                 data_cible=Path(args.data_cible) if args.data_cible else None,
                 fichiers_cible=Path(args.fichiers_cible) if args.fichiers_cible else None,
-                client_s3=client if args.restaurer_objets else None,
+                client_s3=client_documents,
+                client_sauvegarde=client,
             )
             print(
                 json.dumps(

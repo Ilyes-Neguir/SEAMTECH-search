@@ -28,6 +28,7 @@ from seamtech_search.fiches.auto_validation import (
     est_anomalie_bloquante,
 )
 from seamtech_search.fiches.modeles import Anomalie
+from seamtech_search.fiches.reprise import construire_fiche_de_reprise
 
 # --- Les cas de la demande, un par un ---------------------------------------
 
@@ -166,15 +167,16 @@ def test_les_anomalies_non_bloquantes_ne_bloquent_pas(code: str, gravite: str) -
     assert decider_statut_arrivee(0.95, [Anomalie(code=code, gravite=gravite)]).auto_validee
 
 
-def test_l_absence_de_fiche_de_fabrication_est_bloquante() -> None:
-    """`fiche_de_fabrication_absente` est émise avec gravité « haute », un mot
-    hors nomenclature (`Anomalie.gravite` annonce faible|moyenne|forte).
-
-    C'est un ÉCHEC D'EXTRACTION majeur : la traiter comme non bloquante
-    auto-validerait des fiches dont on n'a pas trouvé la fiche de
-    fabrication. Signalé au commanditaire ; en attendant, elle bloque.
-    """
-    assert est_anomalie_bloquante(Anomalie(code="fiche_de_fabrication_absente", gravite="haute"))
+def test_absence_de_fiche_emet_une_gravite_forte_et_reste_bloquante(tmp_path) -> None:
+    """Le vocabulaire documenté est utilisé sans assouplir la règle bloquante."""
+    fiche = construire_fiche_de_reprise(tmp_path, [], {}, "ST-ROLE-001")
+    assert fiche is not None
+    anomalie = next(item for item in fiche.anomalies if item.code == "fiche_de_fabrication_absente")
+    assert anomalie.gravite == "forte"
+    assert est_anomalie_bloquante(anomalie)
+    decision = decider_statut_arrivee(0.99, [anomalie])
+    assert decision.auto_validee is False
+    assert decision.statut == STATUT_ATTENTE_HUMAINE
 
 
 def test_une_gravite_inconnue_ne_bloque_pas() -> None:

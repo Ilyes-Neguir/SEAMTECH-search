@@ -56,7 +56,7 @@ jobs:
           docker run -d --name minio -p 9000:9000 \
             -e MINIO_ROOT_USER=minioadmin \
             -e MINIO_ROOT_PASSWORD=minioadmin123 \
-            quay.io/minio/minio:RELEASE.2025-09-07T16-13-09Z server /data
+            seamtech-minio:local server /data
           python - <<'PY'
           import time, urllib.request, sys
           deadline = time.time() + 120

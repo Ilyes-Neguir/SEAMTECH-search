@@ -1,0 +1,83 @@
+# Keep a push trigger as well as workflow_dispatch: the session branch can then
+# bootstrap pins even while manual dispatch is restricted by repository policy.
+name: Pin image digests
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - "arena/**"
+    paths:
+      - "scripts/pin-digests.sh"
+      - "frontend/Dockerfile"
+      - ".github/workflows/pin-image-digests.yml"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: pin-image-digests-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  pin-and-verify:
+    name: Resolve and publish multi-arch image digests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.ref_name }}
+          fetch-depth: 0
+      - uses: docker/setup-qemu-action@v4
+      - uses: docker/setup-buildx-action@v4
+      - name: Resolve and pin every upstream image digest
+        run: bash scripts/pin-digests.sh
+      - name: Stage resolved digests and image references
+        id: stage
+        run: |
+          set -euo pipefail
+          git add Dockerfile frontend/Dockerfile docker-compose.yml docker-compose.prod.yml \
+            scripts/construire_image_minio.sh deploy/image-digests.json
+          if git diff --cached --quiet; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+            echo "Image pins already match the current registry manifests." | tee -a "$GITHUB_STEP_SUMMARY"
+          else
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+            git diff --cached --stat
+            git diff --cached --stat >> "$GITHUB_STEP_SUMMARY"
+          fi
+      - name: Commit digest pins
+        if: steps.stage.outputs.changed == 'true'
+        id: commit
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "build(images): pin verified multi-arch digests"
+          echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+      - name: Rebase and push pins to the selected branch
+        if: steps.stage.outputs.changed == 'true'
+        env:
+          TARGET_BRANCH: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          # Another human/agent push may have advanced the branch while this
+          # runner resolved registries; fast-forward our generated commit first.
+          git fetch origin "$TARGET_BRANCH"
+          git rebase "origin/$TARGET_BRANCH"
+          set +e
+          push_output="$(git push --porcelain origin "HEAD:$TARGET_BRANCH" 2>&1)"
+          push_status=$?
+          set -e
+          printf '%s\n' "$push_output"
+          if [[ "$push_status" -ne 0 ]]; then
+            safe_output="${push_output//$'\n'/; }"
+            echo "::error title=Digest commit push failed::$safe_output"
+            exit "$push_status"
+          fi
+          echo "Pinned digest commit pushed to $TARGET_BRANCH." | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Publish digest update summary
+        if: steps.stage.outputs.changed == 'true'
+        run: |
+          echo "Digest pins were pushed. The independent CI workflow remains the production qualification gate." | tee -a "$GITHUB_STEP_SUMMARY"

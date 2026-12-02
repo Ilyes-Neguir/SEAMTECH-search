@@ -4,10 +4,9 @@ Contexte : depuis le 2026-09-24 plus aucun registre ne publie MinIO
 (quay.io/minio/minio supprimé, docker.io/minio/minio retiré le 2026-09-11,
 dl.min.io « 410 Gone »). La CI (integration, sauvegarde) et le démarrage
 local s'appuient sur une image reconstruite depuis les sources officielles
-archivées. Ces tests protègent le contrat de reconstruction : même tag que
-compose, alias « local » pour le healthcheck `mc ready local`, sources
-officielles clonées aux tags, et build CI présent AVANT les étapes qui
-consomment l'image.
+archivées. Ces tests protègent le contrat de reconstruction : image locale `seamtech-minio:local`
+utilisée par Compose, alias « local » pour le healthcheck `mc ready local`, sources
+officielles clonées aux tags, et build CI présent AVANT les étapes qui consomment l'image.
 """
 
 from __future__ import annotations
@@ -17,6 +16,7 @@ import re
 
 RACINE = pathlib.Path(__file__).resolve().parents[1]
 SCRIPT = RACINE / "scripts" / "construire_image_minio.sh"
+OUTILLAGE = RACINE / "scripts" / "preparer_outillage_qualification.sh"
 CI = RACINE / ".github" / "workflows" / "ci.yml"
 COMPOSE = RACINE / "docker-compose.yml"
 
@@ -42,10 +42,9 @@ def test_tag_script_identique_au_tag_compose() -> None:
     tirer une image non validée à l'exécution.
     """
     tag_script = re.search(r'MINIO_TAG:-([^}]+)', _script())
-    tag_compose = re.search(r"image:\s*quay\.io/minio/minio:(\S+)", _compose())
     assert tag_script is not None, "épingle MINIO_TAG absente du script"
-    assert tag_compose is not None, "épingle image absente de docker-compose.yml"
-    assert tag_script.group(1) == tag_compose.group(1)
+    assert "image: seamtech-minio:local" in _compose()
+    assert "MINIO_IMAGE:-seamtech-minio:local" in _script()
 
 
 def test_tags_au_format_release_verifie() -> None:
@@ -54,6 +53,15 @@ def test_tags_au_format_release_verifie() -> None:
     mc = re.search(r'MC_TAG:-([^}]+)', _script())
     assert minio is not None and TAG_RELEASE.match(minio.group(1))
     assert mc is not None and TAG_RELEASE.match(mc.group(1))
+
+
+def test_fallback_go_install_minio_epingle_le_commit_du_tag_release() -> None:
+    """Go ne résout pas RELEASE.* comme version module; le fallback utilise le SHA vérifié."""
+    script = OUTILLAGE.read_text(encoding="utf-8")
+    commit = "07c3a429bfed433e49018cb0f78a52145d4bedeb"
+    assert f'MINIO_GO_INSTALL_COMMIT="{commit}"' in script
+    assert "github.com/minio/minio@${MINIO_GO_INSTALL_COMMIT}" in script
+    assert "github.com/minio/minio@${MINIO_TAG}" not in script
 
 
 def test_alias_local_pour_le_healthcheck_compose() -> None:
@@ -120,6 +128,30 @@ def test_ci_construit_l_image_avant_de_la_consommer() -> None:
     # recette-corpus-reel (le job hors-ligne a été inséré AVANT la recette).
     assert appels[2] < pos_hors_ligne, "build MinIO absent avant l'étape MinIO du job hors-ligne-reel"
     assert appels[3] < pos_recette, "build MinIO absent avant l'étape Start MinIO (recette-corpus-reel)"
+
+
+def test_image_minio_met_a_jour_les_dependances_corrigees_par_trivy() -> None:
+    """Les sources upstream archivées sont compensées par les versions fixées."""
+    script = _script()
+    for pin in (
+        "golang.org/x/crypto@v0.55.0",
+        "golang.org/x/net@v0.62.0",
+        "golang.org/x/text@v0.41.0",
+        "google.golang.org/grpc@v1.83.2",
+        "github.com/apache/thrift@v0.24.0",
+        "github.com/buger/jsonparser@v1.1.2",
+        "github.com/go-jose/go-jose/v4@v4.1.6",
+        "github.com/rabbitmq/amqp091-go@v1.13.0",
+        "github.com/prometheus/prometheus@v0.311.3",
+        "github.com/klauspost/compress@v1.18.7",
+    ):
+        assert pin in script
+    assert "go mod tidy" in script
+    assert "go get ./cmd" in script
+    assert "golang:1.26-bookworm" in script
+    assert "RELEASE.2025-10-15T17-29-55Z" in script
+    assert "apt-get upgrade -y --no-install-recommends" in script
+    assert "rm -rf /var/lib/apt/lists/*" in script
 
 
 def test_les_etapes_reseau_sont_reessayees() -> None:

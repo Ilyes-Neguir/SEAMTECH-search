@@ -75,10 +75,14 @@ SEAMTECH_ROOT_PATHS=/app/data/DesignFiles
 # Dedicated APPLICATION identity: restricted to SEAMTECH_S3_BUCKET only.
 SEAMTECH_S3_ACCESS_KEY=seamtech-app
 SEAMTECH_S3_SECRET_KEY=<long-random-app-secret>
-# Dedicated BACKUP identity: restricted to SEAMTECH_BACKUP_BUCKET only.
+# Dedicated off-site backup destination and restricted identity.
+SEAMTECH_BACKUP_ENDPOINT_URL=<independent-object-storage-endpoint>
+SEAMTECH_BACKUP_REGION=<backup-region>
 SEAMTECH_BACKUP_ACCESS_KEY=seamtech-sauvegarde
 SEAMTECH_BACKUP_SECRET_KEY=<long-random-backup-secret>
 SEAMTECH_BACKUP_BUCKET=seamtech-backups
+# Encryption key: keep in an independent secret manager or offline escrow.
+SEAMTECH_BACKUP_ENCRYPTION_KEY=<openssl-rand-base64-48>
 ```
 
 ### Storage identities: administrator vs application vs backup
@@ -91,11 +95,13 @@ write objects in `SEAMTECH_S3_BUCKET` only — no other bucket, no
 administration operation, no permission. `docker-compose.yml` refuses to start
 if `SEAMTECH_S3_ACCESS_KEY` / `SEAMTECH_S3_SECRET_KEY` are missing
 (`${VAR:?message}`), so there is no silent fallback to the administrator. The
-backup tool (`python -m seamtech_search.sauvegarde`) uses the separate backup
-identity when `SEAMTECH_BACKUP_*` are set, so a compromised application cannot
-read or rewrite the off-site backups; without them it falls back to the
-application identity and the upload fails loudly (`AccessDenied`) if that
-identity has no rights on the backup bucket.
+backup tool (`python -m seamtech_search.sauvegarde`) uses only its separate
+endpoint, bucket, region and backup identity; it never falls back to the
+application credentials or local MinIO in production. Every uploaded backup
+object is encrypted on the server with the separately managed
+`SEAMTECH_BACKUP_ENCRYPTION_KEY` before transfer. A production startup with a
+missing endpoint/identity/key, or a local MinIO endpoint, fails closed unless
+a local-target exception is explicitly enabled and logged.
 
 Provision the bucket, the versioning and both restricted identities **before**
 the first `docker compose up` — and, more importantly, **before any normal use of
@@ -661,17 +667,50 @@ attachments, search + download path, interrupted scan, failed rollback) and
 
 ## Backups and recovery
 
+Production deployments use `docker-compose.prod.yml` with
+`.env.production.example` as the template. It publishes only the frontend
+entrypoint; PostgreSQL, Redis, web, worker and the backup scheduler stay on the
+private network. Service memory limits total at most 12 GiB, and JSON logs are
+rotated. Production requires a non-empty `SEAMTECH_ALLOWED_HOSTS`; set it to
+the exact hostnames forwarded by the TLS entrypoint. Start with
+`docker compose --env-file .env -f docker-compose.prod.yml up -d`.
+
 **Scheduled by default (Lot PROD).** The `sauvegarde` compose service runs the
 proven backup machinery (`seamtech_search.sauvegarde`: dump + archive
 inventory + manifest + retention + off-site upload) on a schedule: it checks
 every `SEAMTECH_BACKUP_VERIFICATION_MINUTES` (60) and backs up whenever the
 last successful manifest is older than `SEAMTECH_BACKUP_INTERVAL_HEURES` (24),
-keeping `SEAMTECH_BACKUP_RETENTION` (5) backups. Dumps and manifests land in
-`data/backups` — the same folder `/health` reads, so `backup.statut` tells the
-truth (« ancienne » beyond the threshold, with the age). Off-site upload uses
-the dedicated `SEAMTECH_BACKUP_*` identity when provisioned; without it the
-service logs loudly that backups are local-only. A failed run never kills the
-scheduler: it logs and retries at the next check.
+keeping up to 7 daily and 4 weekly complete backups. Automatic pruning stays
+disabled until a coordinated database/files restore has actually passed
+manifest verification; the restore path writes the evidence, not an operator
+flag. Dumps and manifests land in `data/backups` — the same folder `/health`
+reads. Production off-site transfer requires a separate endpoint, bucket,
+region, identity and encryption key. A failed run never kills the scheduler:
+it logs and retries at the next check.
+
+All backup objects are encrypted client-side before upload. This implementation
+uses GPG symmetric encryption: `SEAMTECH_BACKUP_ENCRYPTION_KEY` is the passphrase
+(not an asymmetric keypair). **If that passphrase is lost, the encrypted backups
+cannot be recovered.** Keep it in a password manager outside the server and in a
+separate offline recovery copy, never in the backup bucket, repository, or on the
+disk holding the backup. Test recovery from a fresh machine with only the
+encrypted backup and the independently retrieved passphrase. For recovery, fetch
+the encrypted objects, then use the normal
+`python -m seamtech_search.sauvegarde restaurer --coordonnee` command;
+the restore code decrypts in a private temporary directory and verifies the
+manifest hashes before writing to the target. The end-to-end encrypted restore
+check is part of CI, using synthetic data only.
+
+For an additional copy on a separately mounted disk, configure a provider-
+neutral `rclone` remote out-of-band, then run:
+
+```bash
+SEAMTECH_RCLONE_SOURCE='<remote:path-to-backups>' \\
+  scripts/puller_sauvegardes_hors_site.sh /mnt/external-backup
+```
+
+This is a pull-only copy of encrypted objects; it does not store the decryption
+key or delete remote data.
 
 ### Verifying that backups actually happen (Lot 13.2)
 

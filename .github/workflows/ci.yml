@@ -3,6 +3,7 @@ name: CI
 on:
   push:
   pull_request:
+  workflow_dispatch:
 
 jobs:
   backend:
@@ -180,6 +181,33 @@ jobs:
                   f'{sautes} sautés, {echecs} échecs — consulter s3rver-ci.log'
               )
           PY
+      - name: Run role-enforcement tests against PostgreSQL (must not skip)
+        if: always() && matrix.python-version == '3.12'
+        env:
+          SEAMTECH_TEST_DATABASE_URL: postgresql://seamtech:seamtech_test_password@localhost:5432/seamtech_search_test
+          SEAMTECH_TEST_REDIS_URL: redis://127.0.0.1:6379/1
+        run: |
+          set -uo pipefail
+          set +e
+          pytest -m role_enforcement -q -rf 2>&1 | tee /tmp/role-enforcement-postgres.log
+          rc=${PIPESTATUS[0]}
+          set -e
+          summary=$(tail -1 /tmp/role-enforcement-postgres.log)
+          passed=$(echo "$summary" | grep -oE '[0-9]+ passed' | grep -oE '[0-9]+' || echo 0)
+          skipped=$(echo "$summary" | grep -oE '[0-9]+ skipped' | grep -oE '[0-9]+' || echo 0)
+          failed=$(echo "$summary" | grep -oE '[0-9]+ failed' | grep -oE '[0-9]+' || echo 0)
+          errors=$(echo "$summary" | grep -oE '[0-9]+ error' | grep -oE '[0-9]+' || echo 0)
+          failed=$((failed + errors))
+          role_summary="role-enforcement: passed=${passed:-0} skipped=${skipped:-0} failed=${failed:-0}"
+          echo "$role_summary"
+          echo "$role_summary" >> "$GITHUB_STEP_SUMMARY"
+          if [ "$rc" -ne 0 ] || [ "${passed:-0}" -eq 0 ] || [ "${skipped:-0}" -ne 0 ] || [ "$failed" -ne 0 ]; then
+            tail -n 60 /tmp/role-enforcement-postgres.log
+            echo "::error title=role-enforcement-tests-not-proven::pytest rc=$rc passed=$passed skipped=$skipped failed=$failed"
+            exit 1
+          fi
+          echo "::notice title=role-enforcement-postgres::passed=$passed skipped=$skipped failed=$failed against the CI PostgreSQL service"
+
       - name: Run SQLite suite
         run: |
           set -uo pipefail
@@ -232,6 +260,7 @@ jobs:
       # script rend 1 si une extension recommandée manque. Un déploiement doit
       # s'arrêter sur un prérequis absent, pas démarrer amoindri.
       - name: Provisionner les extensions PostgreSQL (idempotent, bloquant)
+        if: always()
         env:
           SEAMTECH_DATABASE_URL: postgresql://seamtech:seamtech_test_password@localhost:5432/seamtech_search_test
         run: |
@@ -866,6 +895,462 @@ jobs:
           docker stop seamtech-ci
           docker rm seamtech-ci
 
+  production-stack:
+    name: Production Compose / ${{ matrix.platform }}
+    # Run ARM64 containers on a native ARM host. QEMU remains set up below for
+    # image tooling, but the production service stack (notably Redis/PostgreSQL)
+    # must be exercised on the architecture it is built for rather than relying
+    # on emulated runtime behavior.
+    runs-on: ${{ matrix.platform == 'linux/arm64' && 'ubuntu-24.04-arm' || 'ubuntu-24.04' }}
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        platform: [linux/amd64, linux/arm64]
+    env:
+      COMPOSE_FILE: docker-compose.prod.yml
+      COMPOSE_PROFILES: ci
+      SEAMTECH_BACKEND_IMAGE: seamtech-search:ci-${{ matrix.platform == 'linux/arm64' && 'arm64' || 'amd64' }}
+      SEAMTECH_FRONTEND_IMAGE: seamtech-frontend:ci-${{ matrix.platform == 'linux/arm64' && 'arm64' || 'amd64' }}
+      SEAMTECH_MINIO_IMAGE: seamtech-minio:ci
+      SEAMTECH_POSTGRES_IMAGE: seamtech-postgres:ci-${{ matrix.platform == 'linux/arm64' && 'arm64' || 'amd64' }}
+      SEAMTECH_REDIS_IMAGE: seamtech-redis:ci-${{ matrix.platform == 'linux/arm64' && 'arm64' || 'amd64' }}
+      SEAMTECH_PRODUCTION: "true"
+      POSTGRES_PASSWORD: ci-postgres-password
+      REDIS_PASSWORD: ci-redis-password
+      MINIO_ROOT_USER: ci-minio-root
+      MINIO_ROOT_PASSWORD: ci-minio-root-password
+      SEAMTECH_AUTH_TOKEN: ci-only-token-for-synthetic-smoke
+      SEAMTECH_UI_PASSWORD: ""
+      SEAMTECH_SESSION_SECRET: ci-only-session-secret-not-real
+      SEAMTECH_ALLOWED_HOSTS: web,frontend,localhost,127.0.0.1
+      SEAMTECH_BEHIND_TLS_PROXY: "true"
+      SEAMTECH_ALLOW_NETWORK_ACCESS: "true"
+      SEAMTECH_SIGNUP_ENABLED: "false"
+      SEAMTECH_S3_ENDPOINT_URL: http://minio-ci:9000
+      SEAMTECH_S3_REGION: us-east-1
+      SEAMTECH_S3_BUCKET: seamtech-documents
+      SEAMTECH_S3_ACCESS_KEY: seamtech-app-ci
+      SEAMTECH_S3_SECRET_KEY: ci-app-secret-not-for-real-data
+      SEAMTECH_BACKUP_ENDPOINT_URL: http://minio-ci:9000
+      SEAMTECH_BACKUP_REGION: us-east-1
+      SEAMTECH_BACKUP_BUCKET: seamtech-backups
+      SEAMTECH_BACKUP_ACCESS_KEY: seamtech-sauvegarde-ci
+      SEAMTECH_BACKUP_SECRET_KEY: ci-backup-secret-not-for-real-data
+      SEAMTECH_BACKUP_ENCRYPTION_KEY: ci-encryption-key-never-used-for-real-data-2026
+      SEAMTECH_ALLOW_LOCAL_BACKUP: "true"
+      SEAMTECH_BACKUP_INTERVAL_HEURES: "24"
+      SEAMTECH_BACKUP_VERIFICATION_MINUTES: "60"
+      SEAMTECH_BACKUP_RETENTION: "7"
+      SEAMTECH_ROOT_PATHS: /app/sample_data:/app/data
+      # CI uses an empty synthetic directory; never mount the operator's corpus.
+      SEAMTECH_CORPUS_HOST_PATH: ./data/empty-corpus
+    steps:
+      - uses: actions/checkout@v7
+      - name: Check required production Compose variables
+        run: python scripts/check_compose_env.py
+      - name: Set up QEMU for cross-architecture builds and runtime smoke
+        uses: docker/setup-qemu-action@v4
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v4
+      - name: Prepare platform name
+        id: platform
+        run: echo "suffix=${{ matrix.platform == 'linux/arm64' && 'arm64' || 'amd64' }}" >> "$GITHUB_OUTPUT"
+      - name: Install Trivy
+        uses: aquasecurity/setup-trivy@v0.3.1
+        with:
+          version: v0.76.2
+      - name: Build backend and frontend for the requested architecture
+        run: |
+          set -euo pipefail
+          docker buildx build --platform "${{ matrix.platform }}" --load \
+            -t "$SEAMTECH_BACKEND_IMAGE" .
+          docker buildx build --platform "${{ matrix.platform }}" --load \
+            -t "$SEAMTECH_FRONTEND_IMAGE" frontend/
+          docker buildx build --platform "${{ matrix.platform }}" --load \
+            -t "$SEAMTECH_POSTGRES_IMAGE" -f deploy/postgres.Dockerfile deploy/
+          docker buildx build --platform "${{ matrix.platform }}" --load \
+            -t "$SEAMTECH_REDIS_IMAGE" -f deploy/redis.Dockerfile deploy/
+      - name: Build local MinIO for the requested architecture
+        run: MINIO_PLATFORM="${{ matrix.platform }}" MINIO_IMAGE="$SEAMTECH_MINIO_IMAGE" bash scripts/construire_image_minio.sh
+      - name: Scan filesystem with Trivy (fix-available HIGH/CRITICAL)
+        if: matrix.platform == 'linux/amd64'
+        run: |
+          set -euo pipefail
+          report=/tmp/trivy-filesystem.json
+          trivy fs --scanners vuln,misconfig --severity HIGH,CRITICAL --ignore-unfixed \
+            --ignorefile .trivyignore.yaml --skip-dirs donnees/etape0 --exit-code 0 \
+            --format json --output "$report" .
+          python - "$report" <<'PY'
+          import json
+          import os
+          import sys
+          from pathlib import Path
+
+          report = json.loads(Path(sys.argv[1]).read_text(encoding="utf-8"))
+          findings = []
+          for result in report.get("Results") or []:
+              target = result.get("Target", "unknown")
+              for item in result.get("Misconfigurations") or []:
+                  if item.get("Severity") not in {"HIGH", "CRITICAL"}:
+                      continue
+                  cause = item.get("CauseMetadata") or {}
+                  findings.append({
+                      "kind": "misconfiguration",
+                      "id": item.get("ID", "unknown"),
+                      "severity": item.get("Severity", "unknown"),
+                      "target": target,
+                      "line": cause.get("StartLine"),
+                      "resource": cause.get("Resource", ""),
+                      "title": item.get("Title", ""),
+                      "detail": item.get("Message", ""),
+                      "resolution": item.get("Resolution", ""),
+                  })
+              for item in result.get("Vulnerabilities") or []:
+                  if item.get("Severity") not in {"HIGH", "CRITICAL"} or not item.get("FixedVersion"):
+                      continue
+                  findings.append({
+                      "kind": "vulnerability",
+                      "id": item.get("VulnerabilityID", "unknown"),
+                      "severity": item.get("Severity", "unknown"),
+                      "target": target,
+                      "line": None,
+                      "resource": item.get("PkgName", "unknown"),
+                      "title": f"{item.get('InstalledVersion', 'unknown')} -> {item.get('FixedVersion', 'unknown')}",
+                      "detail": "",
+                      "resolution": "Upgrade to the fixed version.",
+                  })
+
+          summary = Path(os.environ["GITHUB_STEP_SUMMARY"])
+          with summary.open("a", encoding="utf-8") as output:
+              if not findings:
+                  output.write("### Trivy filesystem scan\n\nNo fixable HIGH/CRITICAL findings.\n")
+              else:
+                  output.write("### Trivy filesystem findings\n\n| Severity | ID | Target | Line | Resource | Finding | Remediation |\n|---|---|---|---:|---|---|---|\n")
+                  for item in findings:
+                      values = [item["severity"], item["id"], item["target"], str(item["line"] or ""),
+                                item["resource"], item["title"] or item["detail"], item["resolution"]]
+                      output.write("| " + " | ".join(str(value).replace("|", "\\|").replace("\n", " ") for value in values) + " |\n")
+          for item in findings:
+              title = f"Trivy {item['id']} {item['severity']} {item['target']}"
+              message = ": ".join(part for part in (item["resource"], item["title"], item["detail"], item["resolution"]) if part)
+              escape = lambda value: str(value).replace("%", "%25").replace("\r", "%0D").replace("\n", "%0A")
+              props = f"file={escape(item['target'])}"
+              if item["line"]:
+                  props += f",line={item['line']}"
+              print(f"::error {props},title={escape(title)}::{escape(message)}")
+          if findings:
+              raise SystemExit(f"Trivy found {len(findings)} fixable HIGH/CRITICAL filesystem finding(s); see summary and annotations.")
+          print("Trivy filesystem scan clean: no fixable HIGH/CRITICAL findings.")
+          PY
+      - name: Scan every production image with Trivy (fix-available HIGH/CRITICAL)
+        run: |
+          set -euo pipefail
+          result=0
+          for image in "$SEAMTECH_BACKEND_IMAGE" "$SEAMTECH_FRONTEND_IMAGE" \
+              "$SEAMTECH_MINIO_IMAGE" "$SEAMTECH_POSTGRES_IMAGE" "$SEAMTECH_REDIS_IMAGE"; do
+            report="/tmp/trivy-$(printf '%s' "$image" | tr '/:@' '___').json"
+            trivy image --severity HIGH,CRITICAL --ignore-unfixed --exit-code 0 --format json --output "$report" "$image"
+            if ! python - "$image" "$report" <<'PY'
+          import json
+          import sys
+          from pathlib import Path
+
+          image, filename = sys.argv[1:]
+          document = json.loads(Path(filename).read_text(encoding="utf-8"))
+          findings = []
+          for result in document.get("Results") or []:
+              for item in result.get("Vulnerabilities") or []:
+                  if item.get("Severity") in {"HIGH", "CRITICAL"} and item.get("FixedVersion"):
+                      findings.append((item.get("VulnerabilityID", "unknown"),
+                                       item.get("PkgName", "unknown"),
+                                       item.get("InstalledVersion", "unknown"),
+                                       item.get("FixedVersion", "unknown"),
+                                       item.get("Severity", "unknown")))
+          summary = Path("/tmp/trivy-fixable-findings.md")
+          with summary.open("a", encoding="utf-8") as output:
+              if findings:
+                  output.write(f"\n### {image}\n\n| CVE | Package | Installed | Fix | Severity |\n|---|---|---|---|---|\n")
+              for cve, package, installed, fixed, severity in findings:
+                  row = f"{cve} | {package} | {installed} | {fixed} | {severity}"
+                  output.write(f"| {row} |\n")
+          if findings:
+              for cve, package, installed, fixed, severity in findings:
+                  print(f"Trivy finding image={image} cve={cve} package={package} installed={installed} fixed={fixed} severity={severity}")
+              # One annotation per image avoids GitHub's per-step annotation
+              # cap hiding HIGH/CRITICAL findings after the first few rows.
+              rows = [f"{cve} {package} {installed} -> {fixed} ({severity})"
+                      for cve, package, installed, fixed, severity in findings]
+              detail = "; ".join(rows).replace("%", "%25").replace("\r", "%0D").replace("\n", "%0A")
+              print(f"::error title=Trivy {image}::{len(findings)} fixable HIGH/CRITICAL: {detail}")
+              raise SystemExit(1)
+          print(f"Trivy clean: {image}")
+          PY
+            then
+              result=1
+            fi
+          done
+          if [[ -f /tmp/trivy-fixable-findings.md ]]; then
+            cat /tmp/trivy-fixable-findings.md >> "$GITHUB_STEP_SUMMARY"
+          fi
+          exit "$result"
+      - name: Start production Compose and wait for healthchecks (${{ matrix.platform }})
+        run: |
+          set -euo pipefail
+          docker compose --profile ci up -d minio-ci
+          container_id="$(docker compose ps -q minio-ci)"
+          if [ -z "$container_id" ]; then
+            echo "::error title=minio-container-missing::Compose did not create minio-ci; inspect the build and compose output."
+            exit 1
+          fi
+          status=starting
+          for i in $(seq 1 60); do
+            status=$(docker inspect --format '{{.State.Health.Status}}' "$container_id")
+            if [ "$status" = healthy ]; then break; fi
+            if [ "$((i % 10))" -eq 0 ]; then echo "minio-ci health after $((i * 2))s: $status"; fi
+            sleep 2
+          done
+          if [ "$status" != healthy ]; then
+            health=$(docker inspect --format '{{json .State.Health}}' "$container_id" 2>&1 || true)
+            logs=$(docker compose logs --no-color --tail 80 minio-ci 2>&1 || true)
+            {
+              echo "### MinIO CI healthcheck failure (${{ matrix.platform }})"
+              echo
+              echo "Container: $container_id; final health state: $status."
+              echo
+              echo "Healthcheck history:"
+              echo '```json'
+              echo "$health"
+              echo '```'
+              echo
+              echo "Container log tail:"
+              echo '```text'
+              echo "$logs"
+              echo '```'
+            } >> "$GITHUB_STEP_SUMMARY"
+            echo "::error title=minio-healthcheck-failed::minio-ci remained $status for 120s on ${{ matrix.platform }}; inspect the healthcheck history and container log tail in the job summary."
+            exit 1
+          fi
+          NET=$(docker compose ps -q minio-ci | xargs docker inspect -f '{{range $k,$v := .NetworkSettings.Networks}}{{$k}}{{"\n"}}{{end}}' | head -n1)
+          if [ -z "$NET" ]; then
+            echo "::error title=minio-compose-network-missing::minio-ci has no Compose network for the in-network HTTP probe."
+            exit 1
+          fi
+          probe() {
+            local status
+            status=$(docker run --rm --network "$NET" --entrypoint curl "$SEAMTECH_BACKEND_IMAGE" -s -o /dev/null -w '%{http_code}' --max-time 5 "$1" || true)
+            printf '%s' "${status:-000}"
+          }
+          ready_code=000
+          for i in $(seq 1 30); do
+            ready_code=$(probe http://minio-ci:9000/minio/health/ready)
+            [ "$ready_code" = 200 ] && break
+            sleep 2
+          done
+          if [ "$ready_code" != 200 ]; then
+            echo "::error title=minio-network-readiness-failed::minio not ready; HTTP ${ready_code:-000}."
+            exit 1
+          fi
+          echo "MinIO network readiness passed: HTTP $ready_code."
+          set +e
+          SEAMTECH_MINIO_CONTAINER="$container_id" \
+          SEAMTECH_MINIO_SERVICE=minio-ci \
+          SEAMTECH_MINIO_URL=http://minio-ci:9000 \
+          SEAMTECH_MINIO_DEFER_HTTP_PROBES=true \
+            bash scripts/provisionner_stockage.sh 2>&1 | tee /tmp/provisionner-stockage.log
+          provision_status=${PIPESTATUS[0]}
+          set -e
+          if [ "$provision_status" -ne 0 ]; then
+            compose_status=$(docker compose ps --no-trunc minio-ci 2>&1 || true)
+            detail=$(tail -n 60 /tmp/provisionner-stockage.log)
+            {
+              echo "### Storage provisioning failed (${{ matrix.platform }})"
+              echo
+              echo '```text'
+              echo "$compose_status"
+              echo "$detail"
+              echo '```'
+            } >> "$GITHUB_STEP_SUMMARY"
+            annotation_detail=$(tail -n 15 /tmp/provisionner-stockage.log | tr '\n' ' ' | cut -c 1-1800)
+            annotation_detail=${annotation_detail//'%'/'%25'}
+            annotation_detail=${annotation_detail//$'\r'/'%0D'}
+            annotation_detail=${annotation_detail//$'\n'/'%0A'}
+            echo "::error title=storage-provisioning-failed::Provisioning returned $provision_status: $annotation_detail"
+            exit "$provision_status"
+          fi
+          for b in seamtech-documents seamtech-backups; do
+            c=$(probe "http://minio-ci:9000/$b/")
+            if [ "$c" != 403 ]; then
+              echo "::error title=minio-anonymous-probe-failed::anonymous probe $b => HTTP ${c:-000} (only 403 passes, 000 = unreachable)"
+              exit 1
+            fi
+            echo "Anonymous access denied as expected: bucket=$b HTTP=403."
+          done
+          echo "- Network-container MinIO readiness passed (HTTP 200); both private buckets returned HTTP 403." >> "$GITHUB_STEP_SUMMARY"
+          publish_compose_failure() {
+            local title="$1" reason="$2" command_output="$3" state logs annotation_detail
+            state=$(docker compose ps -a --no-trunc 2>&1 || true)
+            logs=$(docker compose logs --no-color --tail 40 2>&1 || true)
+            {
+              echo "### $title (${{ matrix.platform }})"
+              echo
+              echo "$reason"
+              echo
+              echo "Compose status:"
+              echo '```text'
+              echo "$state"
+              echo '```'
+              echo
+              echo "Command output:"
+              echo '```text'
+              echo "$command_output"
+              echo '```'
+              echo
+              echo "Service log tail:"
+              echo '```text'
+              echo "$logs"
+              echo '```'
+            } >> "$GITHUB_STEP_SUMMARY"
+            annotation_detail=$(printf '%s\nCompose ps -a:\n%s\nCompose logs (last 40 lines):\n%s\nCommand output:\n%s' "$reason" "$state" "$logs" "$command_output" | tail -n 80 | tr '\n' ' ' | cut -c 1-5000)
+            annotation_detail=${annotation_detail//'%'/'%25'}
+            annotation_detail=${annotation_detail//$'\r'/'%0D'}
+            annotation_detail=${annotation_detail//$'\n'/'%0A'}
+            echo "::error title=$title::$annotation_detail"
+          }
+
+          # Compose bind mounts are created as root:root when absent. The
+          # application image runs as `seamtech`, and the backup healthcheck
+          # explicitly requires write access to /app/data/backups. Prepare and
+          # verify the mounted directories before starting any production
+          # services, rather than letting the scheduler fail asynchronously.
+          uid=$(docker run --rm --entrypoint id "$SEAMTECH_BACKEND_IMAGE" -u)
+          gid=$(docker run --rm --entrypoint id "$SEAMTECH_BACKEND_IMAGE" -g)
+          mkdir -p data/backups data/empty-corpus logs
+          sudo chown -R "$uid:$gid" data logs
+          docker run --rm --user "$uid:$gid" \
+            -v "$PWD/data:/app/data" -v "$PWD/logs:/app/logs" \
+            --entrypoint python "$SEAMTECH_BACKEND_IMAGE" -c \
+            "from pathlib import Path; paths=(Path('/app/data'), Path('/app/data/backups'), Path('/app/logs')); [p.mkdir(parents=True, exist_ok=True) for p in paths]; [((p/'.ci-write-probe').write_text('ok'), (p/'.ci-write-probe').unlink()) for p in paths]"
+          echo "- Application bind mounts are writable by uid=$uid gid=$gid." >> "$GITHUB_STEP_SUMMARY"
+
+          set +e
+          docker compose up -d 2>&1 | tee /tmp/production-compose-up.log
+          compose_status=${PIPESTATUS[0]}
+          set -e
+          if [ "$compose_status" -ne 0 ]; then
+            publish_compose_failure production-compose-start-failed "docker compose up -d returned $compose_status" "$(cat /tmp/production-compose-up.log)"
+            exit "$compose_status"
+          fi
+          set +e
+          python - <<'PY' 2>&1 | tee /tmp/production-health-wait.log
+          import json, subprocess, time
+          services = ("postgres", "redis", "web", "worker", "sauvegarde", "frontend")
+          for attempt in range(90):
+              states = {}
+              for service in services:
+                  cid = subprocess.run(["docker", "compose", "ps", "-q", service],
+                                       capture_output=True, text=True, check=True).stdout.strip()
+                  if not cid:
+                      states[service] = "missing"
+                      continue
+                  info = json.loads(subprocess.run(["docker", "inspect", cid], capture_output=True,
+                                                   text=True, check=True).stdout)[0]
+                  states[service] = info.get("State", {}).get("Health", {}).get("Status", "")
+              if all(state == "healthy" for state in states.values()):
+                  print("Production service healthchecks:", states)
+                  break
+              if attempt == 89:
+                  subprocess.run(["docker", "compose", "logs", "--no-color"], check=False)
+                  raise SystemExit(f"Healthcheck timeout: {states}")
+              time.sleep(5)
+          PY
+          health_status=${PIPESTATUS[0]}
+          set -e
+          if [ "$health_status" -ne 0 ]; then
+            publish_compose_failure production-health-wait-failed "Production service health wait returned $health_status" "$(cat /tmp/production-health-wait.log)"
+            exit "$health_status"
+          fi
+          echo "- Production healthchecks all healthy for ${{ matrix.platform }}." >> "$GITHUB_STEP_SUMMARY"
+      - name: Verify pinned PostgreSQL entrypoint privilege drop and non-root runtime (${{ matrix.platform }})
+        run: |
+          set -euo pipefail
+          entrypoint=/usr/local/bin/docker-entrypoint.sh
+          base_ref=$(awk '$1 == "FROM" && $2 ~ /^pgvector\// { print $2; exit }' deploy/postgres.Dockerfile)
+          docker compose exec -T postgres sh -ec "test -r '$entrypoint'"
+          echo "Pinned PostgreSQL upstream entrypoint ($entrypoint) at base $base_ref:"
+          docker compose exec -T postgres cat "$entrypoint"
+          docker compose exec -T postgres grep -nE 'exec[[:space:]]+gosu[[:space:]]+postgres' "$entrypoint"
+          postgres_uid=$(docker compose exec -T postgres awk '/^Uid:/{print $2; exit}' /proc/1/status | tr -d '\r')
+          if [ -z "$postgres_uid" ] || [ "$postgres_uid" -eq 0 ]; then
+            echo "::error title=postgres-still-root::PostgreSQL PID 1 is UID ${postgres_uid:-missing}; expected non-root after entrypoint gosu handoff."
+            exit 1
+          fi
+          entrypoint_sha=$(docker compose exec -T postgres sha256sum "$entrypoint" | awk '{print $1}')
+          {
+            echo "### PostgreSQL entrypoint/runtime evidence (${{ matrix.platform }})"
+            echo
+            echo "- Pinned base: \`$base_ref\`."
+            echo "- Entrypoint: \`$entrypoint\`; SHA-256: \`$entrypoint_sha\`."
+            echo "- Verified handoff statement: \`exec gosu postgres\`."
+            echo "- PostgreSQL PID 1 UID: \`$postgres_uid\` (non-root)."
+          } >> "$GITHUB_STEP_SUMMARY"
+          echo "PostgreSQL entrypoint handoff and non-root runtime verified on ${{ matrix.platform }} (uid=$postgres_uid)."
+      - name: Production entrypoint smoke test (${{ matrix.platform }})
+        run: |
+          set -euo pipefail
+          curl --fail --retry 10 --retry-delay 2 http://127.0.0.1:3000/api/health
+      - name: Coordinated backup then restore smoke test (synthetic data only, ${{ matrix.platform }})
+        run: |
+          set -euo pipefail
+          docker compose exec -T --user root sauvegarde sh -ec \
+            'mkdir -p /app/data/smoke-archive /app/data/restore-smoke && printf "synthetic-only\\n" > /app/data/smoke-archive/fixture.txt && printf "restore-proof\\n" > /app/data/restore-smoke/fixture.txt && chown -R seamtech:seamtech /app/data/smoke-archive /app/data/restore-smoke /app/data/backups'
+          # Stop the always-on scheduler after its healthcheck so the isolated
+          # complete backup below owns the lock and the test is deterministic.
+          docker compose stop sauvegarde
+          docker compose run --rm --no-deps sauvegarde python -m seamtech_search.sauvegarde_complete sauvegarder \
+            --archive /app/data/smoke-archive --data /app/data --dossier /app/data/backups
+          manifest=$(find data/backups -maxdepth 1 -name '*.dump.manifest.json' -print -quit)
+          test -n "$manifest"
+          target='postgresql://seamtech:ci-postgres-password@postgres:5432/seamtech_restore_ci'
+          docker compose run --rm --no-deps -e "SEAMTECH_RESTORE_DATABASE_URL=$target" -e "MANIFEST_NAME=$(basename "$manifest")" sauvegarde sh -ec 'python -m seamtech_search.sauvegarde_complete restaurer --manifeste "/app/data/backups/$MANIFEST_NAME" --fichiers-cible /tmp/restore-files --data-cible /tmp/restore-data && test "$(cat /tmp/restore-data/restore-smoke/fixture.txt)" = restore-proof'
+          python - "$manifest" <<'PY'
+          import json, sys
+          data = json.load(open(sys.argv[1], encoding="utf-8"))
+          assert data["protection_globale_prouvee"] is True
+          assert data["retention_automatique_autorisee"] is True
+          print("Coordinated restore verified synthetic DB + data; evidence recorded on manifest.")
+          PY
+      - name: Collect production Compose diagnostics
+        if: always()
+        env:
+          COMPOSE_DIAGNOSTICS_DIR: ${{ runner.temp }}/production-compose-diagnostics
+        run: python scripts/collect_production_compose_diagnostics.py
+      - name: Upload production Compose diagnostics
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: production-compose-diagnostics-${{ steps.platform.outputs.suffix }}
+          path: ${{ runner.temp }}/production-compose-diagnostics/
+          if-no-files-found: warn
+          retention-days: 14
+      - name: Stop production stack
+        if: always()
+        run: docker compose down -v --remove-orphans
+
+  native-arm64-runner-check:
+    name: Minimal native ubuntu-24.04-arm availability check
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 5
+    continue-on-error: true
+    steps:
+      - name: Confirm native arm64 architecture
+        run: |
+          set -euo pipefail
+          arch=$(uname -m)
+          echo "Native runner reports uname -m=$arch"
+          test "$arch" = "aarch64"
+          echo "Native GitHub-hosted ARM64 runner available: $arch"
+
   integration:
     runs-on: ubuntu-24.04
     # Identités de stockage SÉPARÉES (constat bloquant de la revue indépendante
@@ -886,8 +1371,11 @@ jobs:
       SEAMTECH_BACKUP_BUCKET: seamtech-backups
       SEAMTECH_S3_ACCESS_KEY: seamtech-app-ci
       SEAMTECH_S3_SECRET_KEY: ci-app-secret-not-for-production
+      SEAMTECH_BACKUP_ENDPOINT_URL: http://minio:9000
+      SEAMTECH_BACKUP_REGION: us-east-1
       SEAMTECH_BACKUP_ACCESS_KEY: seamtech-sauvegarde-ci
       SEAMTECH_BACKUP_SECRET_KEY: ci-backup-secret-not-for-production
+      SEAMTECH_BACKUP_ENCRYPTION_KEY: ci-encryption-key-never-used-for-real-data-2026
       # Racine servie du corpus de la preuve. Elle doit être ACCESSIBLE EN
       # ÉCRITURE, et c'est toute la raison de ce choix : `sample_data` est
       # monté en lecture seule, or la preuve doit pouvoir RETIRER le fichier
@@ -2485,8 +2973,11 @@ jobs:
       SEAMTECH_S3_BUCKET: seamtech-backups
       SEAMTECH_S3_ACCESS_KEY: seamtech-sauvegarde-ci
       SEAMTECH_S3_SECRET_KEY: ci-backup-secret-not-for-production
+      SEAMTECH_BACKUP_ENDPOINT_URL: http://127.0.0.1:9000
+      SEAMTECH_BACKUP_REGION: us-east-1
       SEAMTECH_BACKUP_ACCESS_KEY: seamtech-sauvegarde-ci
       SEAMTECH_BACKUP_SECRET_KEY: ci-backup-secret-not-for-production
+      SEAMTECH_BACKUP_ENCRYPTION_KEY: ci-encryption-key-never-used-for-real-data-2026
       SEAMTECH_BACKUP_BUCKET: seamtech-backups
       # MinIO tourne ici en `docker run` (pas compose) : le provisionnement doit
       # viser ce conteneur nommé.
@@ -2501,11 +2992,16 @@ jobs:
         run: |
           python -m pip install --upgrade pip
           pip install -r requirements-dev.txt
+      - name: Install GnuPG for encrypted-backup restore proof
+        run: |
+          sudo apt-get update -qq
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq gnupg
+          gpg --version
       - name: Build MinIO image from archived sources (registries gone)
         # Idem job integration : plus aucun registre ne publie MinIO
         # (quay.io supprimé le 2026-09-24, docker.io retiré le 2026-09-11,
         # dl.min.io 410 Gone). scripts/construire_image_minio.sh reconstruit
-        # quay.io/minio/minio:RELEASE.2025-09-07T16-13-09Z depuis les sources
+        # seamtech-minio:local depuis les sources
         # officielles archivées du même tag (minio + mc).
         run: bash scripts/construire_image_minio.sh
       - name: Start MinIO (bucket hors-site réel)
@@ -2513,7 +3009,7 @@ jobs:
           docker run -d --name minio -p 9000:9000 \
             -e MINIO_ROOT_USER=minioadmin \
             -e MINIO_ROOT_PASSWORD=minioadmin123 \
-            quay.io/minio/minio:RELEASE.2025-09-07T16-13-09Z server /data
+            seamtech-minio:local server /data
           python - << 'PY'
           import sys
           import time
@@ -2874,7 +3370,7 @@ jobs:
             -p 127.0.0.1:9000:9000 -p 127.0.0.1:9001:9001 \
             -e MINIO_ROOT_USER="$MINIO_ROOT_USER" \
             -e MINIO_ROOT_PASSWORD="$MINIO_ROOT_PASSWORD" \
-            quay.io/minio/minio:RELEASE.2025-09-07T16-13-09Z server /data
+            seamtech-minio:local server /data
           for _ in $(seq 1 30); do
             if curl -sf http://127.0.0.1:9000/minio/health/live >/dev/null; then break; fi
             sleep 1
@@ -3299,8 +3795,11 @@ jobs:
       # de l'administrateur MinIO.
       SEAMTECH_S3_ACCESS_KEY: seamtech-app-ci
       SEAMTECH_S3_SECRET_KEY: ci-app-secret-not-for-production
+      SEAMTECH_BACKUP_ENDPOINT_URL: http://minio:9000
+      SEAMTECH_BACKUP_REGION: us-east-1
       SEAMTECH_BACKUP_ACCESS_KEY: seamtech-sauvegarde-ci
       SEAMTECH_BACKUP_SECRET_KEY: ci-backup-secret-not-for-production
+      SEAMTECH_BACKUP_ENCRYPTION_KEY: ci-encryption-key-never-used-for-real-data-2026
       SEAMTECH_BACKUP_BUCKET: seamtech-backups
       # MinIO en `docker run` ici : provisionnement via conteneur nommé.
       SEAMTECH_MINIO_CONTAINER: minio
@@ -3332,7 +3831,7 @@ jobs:
           docker run -d --name minio -p 9000:9000 \
             -e MINIO_ROOT_USER=minioadmin \
             -e MINIO_ROOT_PASSWORD=minioadmin123 \
-            quay.io/minio/minio:RELEASE.2025-09-07T16-13-09Z server /data
+            seamtech-minio:local server /data
           python - << 'PY'
           import sys
           import time
@@ -3911,6 +4410,8 @@ jobs:
             exit 1
           fi
           echo "Garde-fou OCR étage 3 : ROUGE puis VERT prouvé"
+          echo "NEGATIVE CONTROL: red as expected" >> "$GITHUB_STEP_SUMMARY"
+          echo "GUARD: green" >> "$GITHUB_STEP_SUMMARY"
 
   securite-dependances:
     name: securite-dependances
