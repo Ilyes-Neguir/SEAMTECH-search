@@ -14,7 +14,6 @@ on:
 
 permissions:
   contents: write
-  actions: write
 
 concurrency:
   group: pin-image-digests-${{ github.ref }}
@@ -22,7 +21,7 @@ concurrency:
 
 jobs:
   pin-and-verify:
-    name: Resolve multi-arch image digests and verify deployment
+    name: Resolve and publish multi-arch image digests
     runs-on: ubuntu-24.04
     timeout-minutes: 90
     steps:
@@ -78,28 +77,7 @@ jobs:
             exit "$push_status"
           fi
           echo "Pinned digest commit pushed to $TARGET_BRANCH." | tee -a "$GITHUB_STEP_SUMMARY"
-      - name: Trigger CI for the pinned revision
+      - name: Publish digest update summary
         if: steps.stage.outputs.changed == 'true'
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: gh workflow run ci.yml --ref "${GITHUB_REF_NAME}"
-      - name: Wait for pinned-revision CI
-        if: steps.stage.outputs.changed == 'true'
-        env:
-          GH_TOKEN: ${{ github.token }}
-          PINNED_SHA: ${{ steps.commit.outputs.sha }}
         run: |
-          set -euo pipefail
-          run_id=""
-          for _ in $(seq 1 90); do
-            run_id="$(gh run list --workflow ci.yml --branch "${GITHUB_REF_NAME}" --limit 30 \
-              --json databaseId,headSha --jq ".[] | select(.headSha == \"${PINNED_SHA}\") | .databaseId" | head -n1)"
-            if [[ -n "$run_id" ]]; then break; fi
-            sleep 2
-          done
-          if [[ -z "$run_id" ]]; then
-            echo "CI run for pinned SHA ${PINNED_SHA} was not created" >&2
-            exit 1
-          fi
-          echo "Following CI run ${run_id} for ${PINNED_SHA}"
-          gh run watch "$run_id" --exit-status
+          echo "Digest pins were pushed. The independent CI workflow remains the production qualification gate." | tee -a "$GITHUB_STEP_SUMMARY"

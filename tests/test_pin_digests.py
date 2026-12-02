@@ -10,21 +10,23 @@ def test_digest_pinner_refuses_single_arch_and_requires_both_platforms() -> None
     assert "application/vnd.docker.distribution.manifest.list.v2+json" in script
     assert '("linux", "amd64")' in script
     assert '("linux", "arm64")' in script
-    assert "curlimages/curl:8.12.1" in script
+    assert "curlimages/curl" not in script
     assert 'Path(".github/workflows/ci.yml")' in script
 
 
-def test_digest_workflow_pushes_pins_and_waits_for_ci_on_selected_branch() -> None:
+def test_digest_workflow_pushes_pins_without_becoming_a_ci_gate() -> None:
     workflow = (ROOT / ".github/workflows/pin-image-digests.yml").read_text(encoding="utf-8")
     assert "workflow_dispatch:" in workflow
     assert '"frontend/Dockerfile"' in workflow
     assert "contents: write" in workflow
+    assert "actions: write" not in workflow
     assert ".github/workflows scripts/construire_image_minio.sh" not in workflow
     assert 'git fetch origin "$TARGET_BRANCH"' in workflow
     assert 'git rebase "origin/$TARGET_BRANCH"' in workflow
     assert 'git push --porcelain origin "HEAD:$TARGET_BRANCH"' in workflow
-    assert "gh workflow run ci.yml --ref" in workflow
-    assert 'gh run watch "$run_id" --exit-status' in workflow
+    assert "gh workflow run ci.yml --ref" not in workflow
+    assert "gh run watch" not in workflow
+    assert "Digest pins were pushed" in workflow
     assert "workflow_dispatch:" in (ROOT / ".github/workflows/ci.yml").read_text(encoding="utf-8")
 
 
