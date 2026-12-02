@@ -31,6 +31,12 @@ def test_production_ci_builds_both_architectures_scans_and_restores_synthetic_da
     assert "production-compose-start-failed" in production_start
     assert "production-health-wait-failed" in production_start
     assert "Service log tail:" in production_start
+    assert "docker compose ps -a --no-trunc" in production_start
+    assert "docker compose logs --no-color --tail 40" in production_start
+    assert 'Compose logs (last 40 lines):\\n%s' in production_start
+    assert '"$logs"' in production_start
+    assert job["steps"][1]["name"] == "Check required production Compose variables"
+    assert job["steps"][1]["run"] == "python scripts/check_compose_env.py"
     diagnostics = next(step for step in job["steps"] if step.get("name") == "Collect production Compose diagnostics")
     artifact = next(step for step in job["steps"] if step.get("name") == "Upload production Compose diagnostics")
     assert diagnostics["if"] == "always()"
