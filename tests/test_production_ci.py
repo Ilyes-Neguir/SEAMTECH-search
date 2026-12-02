@@ -95,6 +95,17 @@ def test_production_ci_builds_both_architectures_scans_and_restores_synthetic_da
     assert job["env"]["SEAMTECH_CORPUS_HOST_PATH"] != "./donnees/etape0"
 
 
+def test_reserve_qualification_runs_the_minio_image_built_from_archived_sources() -> None:
+    workflow = yaml.safe_load((ROOT / ".github/workflows/qualification-reserves.yml").read_text(encoding="utf-8"))
+    steps = workflow["jobs"]["qualification"]["steps"]
+    build = next(step["run"] for step in steps if step.get("name") == "MinIO officiel depuis les sources archivées")
+    start = next(step["run"] for step in steps if step.get("name") == "Démarrer MinIO")
+
+    assert "scripts/construire_image_minio.sh" in build
+    assert "seamtech-minio:local server /data" in start
+    assert "quay.io/minio/minio" not in start
+
+
 def test_ocr_negative_control_publishes_red_then_green_summary() -> None:
     workflow = yaml.safe_load((ROOT / ".github/workflows/ci.yml").read_text(encoding="utf-8"))
     ocr_job = workflow["jobs"]["ocr"]

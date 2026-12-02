@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import subprocess
 import tempfile
+from collections.abc import Sequence
 from pathlib import Path
 from typing import Any
 
@@ -20,17 +21,20 @@ class BackupEncryptionError(RuntimeError):
 class EncryptedBackupClient:
     """Décorateur S3 transparent qui chiffre les uploads et déchiffre les pulls."""
 
-    def __init__(self, client: Any, key: str, *, gpg: str = "gpg") -> None:
+    def __init__(self, client: Any, key: str, *, gpg: str | Sequence[str] = "gpg") -> None:
         if len(key.strip()) < 32:
             raise BackupEncryptionError("SEAMTECH_BACKUP_ENCRYPTION_KEY doit contenir au moins 32 caractères")
         self.client = client
         self.key = key
-        self.gpg = gpg
+        # Accept an argv prefix as well as the normal executable name. This is
+        # useful for portable test doubles (e.g. ``python fake_gpg.py``), and
+        # preserves argument boundaries for paths containing spaces.
+        self.gpg = (gpg,) if isinstance(gpg, str) else tuple(gpg)
 
     def _run(self, source: Path, destination: Path, *, decrypt: bool) -> None:
         destination.parent.mkdir(parents=True, exist_ok=True)
         commande = [
-            self.gpg,
+            *self.gpg,
             "--batch",
             "--yes",
             "--pinentry-mode",

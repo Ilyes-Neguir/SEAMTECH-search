@@ -79,6 +79,7 @@ def _run_provisioner_with_mocked_http(
     )
 
 
+@pytest.mark.skipif(os.name == "nt", reason="POSIX shell fixture; exercised on Linux CI")
 def test_minio_readiness_http_000_fails_closed_after_bounded_wait(tmp_path: Path) -> None:
     result = _run_provisioner_with_mocked_http(tmp_path, anonymous_code="403", health_code="000")
 
@@ -88,6 +89,7 @@ def test_minio_readiness_http_000_fails_closed_after_bounded_wait(tmp_path: Path
     assert "Vérifier qu'aucune politique anonyme" not in result.stderr
 
 
+@pytest.mark.skipif(os.name == "nt", reason="POSIX shell fixture; exercised on Linux CI")
 def test_storage_probe_http_000_fails_as_unreachable(tmp_path: Path) -> None:
     result = _run_provisioner_with_mocked_http(tmp_path, anonymous_code="000")
 
@@ -96,6 +98,7 @@ def test_storage_probe_http_000_fails_as_unreachable(tmp_path: Path) -> None:
     assert "Provisionnement terminé" not in result.stdout
 
 
+@pytest.mark.skipif(os.name == "nt", reason="POSIX shell fixture; exercised on Linux CI")
 @pytest.mark.parametrize("anonymous_code", ["403"])
 def test_storage_probe_403_is_accepted_after_readiness(tmp_path: Path, anonymous_code: str) -> None:
     result = _run_provisioner_with_mocked_http(tmp_path, anonymous_code=anonymous_code)
@@ -125,6 +128,7 @@ def test_production_ci_probes_minio_from_compose_network_with_backend_curl() -> 
     assert "SEAMTECH_MINIO_PROBE_URL=" not in provisioning
 
 
+@pytest.mark.skipif(os.name == "nt", reason="POSIX shell fixture; exercised on Linux CI")
 def test_storage_provisioner_can_defer_host_probes_for_network_scoped_ci(tmp_path: Path) -> None:
     result = _run_provisioner_with_mocked_http(tmp_path, anonymous_code="403", defer_http_probes=True)
 
