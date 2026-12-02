@@ -262,6 +262,13 @@ class AppConfig(BaseModel):
             parts = [p.strip() for p in raw.split(sep)] if sep else [raw] if raw else []
             data["root_paths"] = [p for p in parts if p]
 
+        # Render (and other PaaS runtimes) inject PORT rather than knowing
+        # about this application's SEAMTECH_PORT setting. When PORT is present,
+        # default to a public bind unless the operator explicitly chose a host.
+        # Explicit SEAMTECH_HOST/SEAMTECH_PORT always take precedence.
+        if os.environ.get("PORT"):
+            data["host"] = os.environ.get("SEAMTECH_HOST", "0.0.0.0")
+            data["port"] = int(os.environ["PORT"])
         if os.environ.get("SEAMTECH_HOST"):
             data["host"] = os.environ["SEAMTECH_HOST"]
         if os.environ.get("SEAMTECH_ALLOWED_HOSTS"):

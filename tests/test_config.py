@@ -92,6 +92,29 @@ def test_env_overrides_host_port_and_network_access(tmp_path: Path, monkeypatch:
     assert config.require_redis_sessions is True
 
 
+def test_render_port_defaults_to_public_bind_and_explicit_values_win(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    config_file = tmp_path / "config.json"
+    config_file.write_text('{"root_paths": ["."], "host": "127.0.0.1", "port": 8000}', encoding="utf-8")
+    monkeypatch.setenv("PORT", "10000")
+    monkeypatch.setenv("SEAMTECH_ALLOW_NETWORK_ACCESS", "true")
+    monkeypatch.setenv("SEAMTECH_AUTH_TOKEN", "test-token")
+    monkeypatch.setenv("SEAMTECH_BEHIND_TLS_PROXY", "true")
+    monkeypatch.delenv("SEAMTECH_HOST", raising=False)
+    monkeypatch.delenv("SEAMTECH_PORT", raising=False)
+
+    config = AppConfig.load(config_file)
+    assert config.host == "0.0.0.0"
+    assert config.port == 10000
+
+    monkeypatch.setenv("SEAMTECH_HOST", "0.0.0.0")
+    monkeypatch.setenv("SEAMTECH_PORT", "9000")
+    config = AppConfig.load(config_file)
+    assert config.host == "0.0.0.0"
+    assert config.port == 9000
+
+
 def test_session_defaults_are_8_hours_absolute_30_minutes_idle(tmp_path: Path) -> None:
     config = AppConfig(root_paths=[tmp_path])
 
