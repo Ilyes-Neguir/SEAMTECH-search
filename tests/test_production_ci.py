@@ -8,6 +8,7 @@ ROOT = Path(__file__).resolve().parents[1]
 def test_production_ci_builds_both_architectures_scans_and_restores_synthetic_data() -> None:
     workflow = yaml.safe_load((ROOT / ".github/workflows/ci.yml").read_text(encoding="utf-8"))
     job = workflow["jobs"]["production-stack"]
+    assert job["runs-on"] == "${{ matrix.platform == 'linux/arm64' && 'ubuntu-24.04-arm' || 'ubuntu-24.04' }}"
     assert job["strategy"]["matrix"]["platform"] == ["linux/amd64", "linux/arm64"]
     textes = "\n".join(step.get("run", "") + " " + step.get("name", "") for step in job["steps"])
     assert "setup-qemu-action" in "\n".join(str(step.get("uses", "")) for step in job["steps"])
@@ -30,6 +31,10 @@ def test_production_ci_builds_both_architectures_scans_and_restores_synthetic_da
     assert "{{json .State.Health}}" in production_start
     assert "production-compose-start-failed" in production_start
     assert "production-health-wait-failed" in production_start
+    assert "docker run --rm --entrypoint id \"$SEAMTECH_BACKEND_IMAGE\" -u" in production_start
+    assert "sudo chown -R \"$uid:$gid\" data logs" in production_start
+    assert "-v \"$PWD/data:/app/data\" -v \"$PWD/logs:/app/logs\"" in production_start
+    assert "Application bind mounts are writable" in production_start
     assert "Service log tail:" in production_start
     assert "docker compose ps -a --no-trunc" in production_start
     assert "docker compose logs --no-color --tail 40" in production_start

@@ -897,7 +897,11 @@ jobs:
 
   production-stack:
     name: Production Compose / ${{ matrix.platform }}
-    runs-on: ubuntu-24.04
+    # Run ARM64 containers on a native ARM host. QEMU remains set up below for
+    # image tooling, but the production service stack (notably Redis/PostgreSQL)
+    # must be exercised on the architecture it is built for rather than relying
+    # on emulated runtime behavior.
+    runs-on: ${{ matrix.platform == 'linux/arm64' && 'ubuntu-24.04-arm' || 'ubuntu-24.04' }}
     timeout-minutes: 90
     strategy:
       fail-fast: false
@@ -1213,6 +1217,22 @@ jobs:
             annotation_detail=${annotation_detail//$'\n'/'%0A'}
             echo "::error title=$title::$annotation_detail"
           }
+
+          # Compose bind mounts are created as root:root when absent. The
+          # application image runs as `seamtech`, and the backup healthcheck
+          # explicitly requires write access to /app/data/backups. Prepare and
+          # verify the mounted directories before starting any production
+          # services, rather than letting the scheduler fail asynchronously.
+          uid=$(docker run --rm --entrypoint id "$SEAMTECH_BACKEND_IMAGE" -u)
+          gid=$(docker run --rm --entrypoint id "$SEAMTECH_BACKEND_IMAGE" -g)
+          mkdir -p data/backups data/empty-corpus logs
+          sudo chown -R "$uid:$gid" data logs
+          docker run --rm --user "$uid:$gid" \
+            -v "$PWD/data:/app/data" -v "$PWD/logs:/app/logs" \
+            --entrypoint python "$SEAMTECH_BACKEND_IMAGE" -c \
+            "from pathlib import Path; paths=(Path('/app/data'), Path('/app/data/backups'), Path('/app/logs')); [p.mkdir(parents=True, exist_ok=True) for p in paths]; [((p/'.ci-write-probe').write_text('ok'), (p/'.ci-write-probe').unlink()) for p in paths]"
+          echo "- Application bind mounts are writable by uid=$uid gid=$gid." >> "$GITHUB_STEP_SUMMARY"
+
           set +e
           docker compose up -d 2>&1 | tee /tmp/production-compose-up.log
           compose_status=${PIPESTATUS[0]}
