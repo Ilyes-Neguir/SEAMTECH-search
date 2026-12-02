@@ -303,7 +303,7 @@ jobs:
         run: |
           set -uo pipefail
           set +e
-          pytest -q -rf tests/test_matrice_roles_routes.py tests/test_passe_finale_matrice_roles.py 2>&1 | tee /tmp/role-enforcement-postgres.log
+          pytest -m role_enforcement -q -rf 2>&1 | tee /tmp/role-enforcement-postgres.log
           rc=${PIPESTATUS[0]}
           set -e
           summary=$(tail -1 /tmp/role-enforcement-postgres.log)

@@ -60,6 +60,7 @@ python_files = ["test_*.py"]
 pythonpath = ["."]
 markers = [
     "postgres: tests requiring a live PostgreSQL instance",
+    "role_enforcement: PostgreSQL-backed role and access-control regression suite",
     "s3: tests requiring a live S3 or MinIO instance",
     "s3rver: tests requiring the isolated S3rver CI fixture, not a MinIO/R2 qualification",
     "minio_historique: optional local probes for an authenticated historical MinIO release, not a CI qualification",
