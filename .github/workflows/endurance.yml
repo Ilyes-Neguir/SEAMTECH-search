@@ -91,7 +91,7 @@ jobs:
               ligne = [l for l in texte.splitlines() if " passed" in l or " failed" in l]
               print(f"::notice title=endurance::{nom} :: {ligne[-1].strip() if ligne else '(aucun résumé)'}")
           PY
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: preuves-endurance

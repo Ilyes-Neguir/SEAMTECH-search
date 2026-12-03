@@ -584,7 +584,7 @@ jobs:
         # le bilan passe donc par les annotations. Le Markdown reste publié
         # pour le commanditaire, qui télécharge depuis une machine à lui.
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: matrice-recette-A-K
           path: |
@@ -1777,7 +1777,7 @@ jobs:
         # toutes — sans lui, un échec montre cinq lignes sur quatre cent
         # soixante-douze et le reste reste aveugle.
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: recette-routes-observations
           path: docs/recette/observations-routes.json
@@ -2132,7 +2132,7 @@ jobs:
           PY
       - name: Upload du rapport d'accessibilité
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: rapport-accessibilite-axe
           path: |
