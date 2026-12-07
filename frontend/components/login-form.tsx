@@ -105,11 +105,13 @@ export function LoginForm({ signupEnabled = false }: { signupEnabled?: boolean }
           la mer dérive lentement, la rose des vents tourne à peine. */}
       <aside
         aria-hidden="true"
-        className="relative hidden w-[44%] overflow-hidden bg-[linear-gradient(165deg,color-mix(in_srgb,var(--primary)_16%,var(--background))_0%,var(--background)_55%,color-mix(in_srgb,var(--chart-2)_14%,var(--background))_100%)] lg:block"
+        className="relative hidden min-h-screen w-[44%] overflow-hidden border-r border-border bg-card lg:block"
       >
+        <div className="pointer-events-none absolute inset-y-0 right-12 w-px bg-border/60" />
+        <div className="pointer-events-none absolute inset-y-0 right-16 w-px border-l border-dashed border-border/40" />
         <RoseDesVents className="rose-lente absolute -left-24 -top-24 size-[26rem] text-primary/25" />
         <RoseDesVents className="rose-lente absolute -bottom-40 right-[-6rem] size-[30rem] text-primary/15 [animation-direction:reverse]" />
-        <div className="absolute inset-x-10 top-1/3">
+        <div className="absolute inset-x-10 top-[28%] z-10 max-w-lg">
           <p className="titre-voile text-4xl leading-tight text-foreground xl:text-5xl">
             L’atelier
             <br />
@@ -123,7 +125,7 @@ export function LoginForm({ signupEnabled = false }: { signupEnabled?: boolean }
         </div>
         {/* Phase 4 — voile 3D procédurale (WebGL brut, fallback SVG).
             Purement décorative : aria-hidden, pointer-events none. */}
-        <div className="pointer-events-none absolute inset-x-0 bottom-24 flex justify-center">
+        <div className="pointer-events-none absolute inset-x-0 bottom-24 flex justify-center opacity-75">
           <VoileDecor className="h-64 w-52 text-primary xl:h-72 xl:w-60" />
         </div>
         <svg viewBox="0 0 600 60" preserveAspectRatio="none" className="vague-derive absolute bottom-0 left-0 h-14 w-[200%] text-primary/30">
@@ -138,20 +140,20 @@ export function LoginForm({ signupEnabled = false }: { signupEnabled?: boolean }
         </svg>
       </aside>
 
-      <div className="flex flex-1 items-center justify-center px-4 py-10">
-      <div className="hisser w-full max-w-sm">
-        <div className="mb-6 flex justify-center">
+      <div className="flex min-w-0 flex-1 items-center justify-center px-4 py-10 sm:px-8 lg:px-12">
+      <div className="hisser w-full max-w-md">
+        <div className="mb-6 flex justify-center lg:hidden">
           <SeamtechLogo className="h-auto w-44" />
         </div>
         <form
           onSubmit={onSubmit}
-          className="rounded-2xl border border-border bg-card p-6 shadow-[0_18px_50px_-18px_color-mix(in_srgb,var(--foreground)_30%,transparent)]"
+          className="relative border border-border border-t-2 border-t-primary bg-card p-5 sm:p-8"
           aria-label={mode === "signup" ? "Création de compte SEAMTECH Search" : "Connexion à SEAMTECH Search"}
         >
           <h1 className="text-base font-semibold text-foreground">
             {mode === "signup" ? "Créer un compte" : "Connexion"}
           </h1>
-          <div className="couture my-3 w-32" aria-hidden />
+          <div className="couture my-4 w-32" aria-hidden />
           <p className="mt-1 text-xs text-muted-foreground">
             {mode === "signup"
               ? "Créez votre compte nominatif. Le rôle attribué est « lecture » (accès minimum) — un administrateur pourra vous élever ensuite."

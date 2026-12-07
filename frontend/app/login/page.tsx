@@ -19,11 +19,11 @@ export default async function LoginPage() {
     // never succeed.
     return (
       <div className="flex min-h-screen items-center justify-center bg-background px-4 py-10">
-        <div className="w-full max-w-sm">
+        <div className="w-full max-w-md">
           <div className="mb-6 flex justify-center">
             <SeamtechLogo className="h-auto w-44" />
           </div>
-          <div className="rounded-xl border border-destructive/40 bg-card p-5" role="alert">
+          <div className="border border-destructive/50 border-t-2 border-t-destructive bg-card p-6 sm:p-8" role="alert">
             <h1 className="text-base font-semibold text-foreground">La connexion n’est pas configurée</h1>
             <p className="mt-2 text-xs text-muted-foreground">
               Le serveur ne dispose pas de <code className="text-foreground">SEAMTECH_UI_PASSWORD</code>. Toute tentative
