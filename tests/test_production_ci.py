@@ -98,12 +98,14 @@ def test_production_ci_builds_both_architectures_scans_and_restores_synthetic_da
 def test_production_allowed_hosts_include_the_frontend_backend_service_name() -> None:
     compose = yaml.safe_load((ROOT / "docker-compose.prod.yml").read_text(encoding="utf-8"))
     workflow = yaml.safe_load((ROOT / ".github/workflows/ci.yml").read_text(encoding="utf-8"))
-    example = (ROOT / "deploy/.env.production.example").read_text(encoding="utf-8")
+    deploy_example = (ROOT / "deploy/.env.production.example").read_text(encoding="utf-8")
+    root_example = (ROOT / ".env.production.example").read_text(encoding="utf-8")
     workflow_hosts = workflow["jobs"]["production-stack"]["env"]["SEAMTECH_ALLOWED_HOSTS"]
     production_requirement = compose["x-app-env"]["SEAMTECH_ALLOWED_HOSTS"]
 
     assert "web" in workflow_hosts.split(",")
-    assert "SEAMTECH_ALLOWED_HOSTS=search.example.invalid,web" in example
+    assert "SEAMTECH_ALLOWED_HOSTS=search.example.invalid,web" in deploy_example
+    assert "SEAMTECH_ALLOWED_HOSTS=app.example.invalid,web" in root_example
     assert "${SEAMTECH_ALLOWED_HOSTS:?" in production_requirement
 
 

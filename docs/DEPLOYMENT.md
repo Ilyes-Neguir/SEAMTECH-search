@@ -667,13 +667,14 @@ attachments, search + download path, interrupted scan, failed rollback) and
 
 ## Backups and recovery
 
-Production deployments use `docker-compose.prod.yml` with
-`.env.production.example` as the template. It publishes only the frontend
-entrypoint; PostgreSQL, Redis, web, worker and the backup scheduler stay on the
-private network. Service memory limits total at most 12 GiB, and JSON logs are
-rotated. Production requires a non-empty `SEAMTECH_ALLOWED_HOSTS`; set it to
-the exact hostnames forwarded by the TLS entrypoint. Start with
-`docker compose --env-file .env -f docker-compose.prod.yml up -d`.
+Production deployments use the canonical root runbook `DEPLOYMENT.md` and
+`docker-compose.prod.yml`, with `deploy/.env.production.example` as the template.
+It publishes only the frontend entrypoint; PostgreSQL, Redis, web, worker and the
+backup scheduler stay on the private network. Service memory limits total at most
+12 GiB, and JSON logs are rotated. `SEAMTECH_ALLOWED_HOSTS` must contain both the
+public hostname forwarded by the TLS entrypoint and the internal Compose service
+name `web`: the frontend calls FastAPI at `http://web:8000`. Start with
+`docker compose --env-file deploy/.env.production -f docker-compose.prod.yml up -d --build`.
 
 **Scheduled by default (Lot PROD).** The `sauvegarde` compose service runs the
 proven backup machinery (`seamtech_search.sauvegarde`: dump + archive
