@@ -41,7 +41,7 @@ From the repository root:
 cp deploy/.env.production.example deploy/.env.production
 chmod 600 deploy/.env.production
 ${EDITOR:-vi} deploy/.env.production
-mkdir -p data logs
+mkdir -p data/backups logs
 ```
 
 On Windows PowerShell, use `Copy-Item deploy/.env.production.example
@@ -72,13 +72,30 @@ never reuse a login or database password.
 
 ## 3. First start and health checks
 
-Review the fully interpolated production configuration before starting it:
+Review the fully interpolated production configuration before starting it. On a
+Linux host, prepare the initial bind-mount directories for the non-root backend
+user before the first `up`; Docker can create missing host paths as `root:root`,
+which prevents the backup scheduler from writing and leaves its healthcheck red.
+Keep these paths on a Linux filesystem when using Docker Desktop with WSL 2.
 
 ```bash
-docker compose --env-file deploy/.env.production -f docker-compose.prod.yml config --quiet
-docker compose --env-file deploy/.env.production -f docker-compose.prod.yml up -d --build
-docker compose --env-file deploy/.env.production -f docker-compose.prod.yml ps
+compose=(docker compose --env-file deploy/.env.production -f docker-compose.prod.yml)
+"${compose[@]}" config --quiet
+"${compose[@]}" build web
+app_uid=$("${compose[@]}" run --rm --no-deps --entrypoint id web -u)
+app_gid=$("${compose[@]}" run --rm --no-deps --entrypoint id web -g)
+# Initial setup only: data/ and logs/ must be new/empty. Do not recursively
+# change ownership of an existing installation without reviewing its contents.
+sudo chown -R "$app_uid:$app_gid" data logs
+"${compose[@]}" run --rm --no-deps --entrypoint python web -c \
+  "from pathlib import Path; paths=(Path('/app/data'), Path('/app/data/backups'), Path('/app/logs')); [p.mkdir(parents=True, exist_ok=True) for p in paths]; [((p/'.write-probe').write_text('ok'), (p/'.write-probe').unlink()) for p in paths]"
+"${compose[@]}" up -d --build
+"${compose[@]}" ps
 ```
+
+If the write probe fails, stop here and correct the host permissions before
+starting the services. For an existing installation, preserve its current data
+and inspect ownership before applying any permission change.
 
 Wait for `postgres`, `redis`, `web`, `worker`, `sauvegarde`, and `frontend` to be
 healthy. `provisionner-extensions` is a one-shot job and should exit successfully.
