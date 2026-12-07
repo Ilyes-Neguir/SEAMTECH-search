@@ -595,7 +595,7 @@ export function RechercheFichesApp({ assistantActif = true }: { assistantActif?:
   const totalPages = reponse ? Math.max(1, Math.ceil(reponse.nb_resultats / LIMITE_DEFAUT)) : 1
 
   return (
-    <div className="mx-auto w-full max-w-6xl px-4 py-6 sm:px-6" data-testid="recherche-fiches">
+    <div className="mx-auto w-full max-w-7xl px-4 py-5 sm:px-6 lg:py-8" data-testid="recherche-fiches">
       {/* Barre de recherche + tri + copier lien */}
       <form
         className="relative"
@@ -606,8 +606,8 @@ export function RechercheFichesApp({ assistantActif = true }: { assistantActif?:
           setPage(1)
         }}
       >
-        <div className="flex flex-wrap items-center gap-2">
-          <div className="flex flex-1 items-center gap-2 rounded-lg border border-border bg-background px-3 py-2.5 focus-within:border-foreground/40">
+          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex min-h-12 min-w-0 flex-1 items-center gap-2 border border-border bg-card px-3 py-2.5 focus-within:border-ring focus-within:ring-2 focus-within:ring-ring/30">
             <Search className="size-4 shrink-0 text-muted-foreground" />
             <input
               value={saisie}
@@ -632,7 +632,7 @@ export function RechercheFichesApp({ assistantActif = true }: { assistantActif?:
             />
             <button
               type="submit"
-              className="rounded bg-accent px-3 py-1 text-xs font-medium text-accent-foreground hover:opacity-90"
+              className="min-h-9 shrink-0 bg-primary px-4 py-2 text-xs font-semibold uppercase tracking-wide text-primary-foreground hover:opacity-90"
             >
               Rechercher
             </button>
@@ -643,7 +643,7 @@ export function RechercheFichesApp({ assistantActif = true }: { assistantActif?:
           <select
             value={tri}
             onChange={(e) => changerTri(e.target.value)}
-            className="rounded border border-border bg-input px-2 py-2 text-xs text-foreground"
+            className="min-h-10 max-w-full border border-border bg-input px-3 py-2 text-xs text-foreground"
             data-testid="recherche-tri"
             aria-label="Trier les résultats"
           >
@@ -656,7 +656,7 @@ export function RechercheFichesApp({ assistantActif = true }: { assistantActif?:
           <button
             type="button"
             onClick={copierLien}
-            className="flex items-center gap-1 rounded border border-border bg-background px-3 py-2 text-xs hover:bg-accent/50"
+            className="flex min-h-10 items-center gap-1 border border-border bg-background px-3 py-2 text-xs hover:bg-accent/50"
             data-testid="copier-lien"
           >
             {copieOk ? <Check className="size-3" /> : <LinkIcon className="size-3" />}
@@ -665,7 +665,7 @@ export function RechercheFichesApp({ assistantActif = true }: { assistantActif?:
         </div>
         {suggestionsVisibles && suggestions.length > 0 && (
           <ul
-            className="absolute z-30 mt-1 max-h-80 w-full overflow-y-auto rounded-lg border border-border bg-background shadow-lg"
+            className="absolute z-30 mt-1 max-h-80 w-full overflow-y-auto border border-t-2 border-border border-t-primary bg-popover"
             data-testid="recherche-suggestions"
           >
             {suggestions.map((s) => (
@@ -757,9 +757,9 @@ export function RechercheFichesApp({ assistantActif = true }: { assistantActif?:
         </div>
       )}
 
-      <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-[240px_1fr]">
+      <div className="mt-6 grid min-w-0 grid-cols-1 gap-5 lg:grid-cols-[250px_minmax(0,1fr)] lg:gap-0">
         {/* Facettes */}
-        <aside className="space-y-6">
+        <aside className="min-w-0 space-y-6 border-y border-border bg-card/45 px-3 py-4 sm:px-4 lg:border-y-0 lg:border-r lg:py-2 lg:pr-5">
           {/* Archive de confiance — contrat 2026-09-29 (production-readiness
               Phase 2.1) : par défaut, les fiches déposées non encore validées
               apparaissent dans les résultats, badgées « Non vérifiée ». Ce
@@ -899,7 +899,7 @@ export function RechercheFichesApp({ assistantActif = true }: { assistantActif?:
         </aside>
 
         {/* Résultats */}
-        <section>
+        <section className="min-w-0 lg:pl-6">
           {chargement && <p className="text-sm text-muted-foreground">Recherche…</p>}
           {erreur && !chargement && (
             <p className="badge-danger rounded px-3 py-2 text-sm">{erreur}</p>
@@ -918,7 +918,7 @@ export function RechercheFichesApp({ assistantActif = true }: { assistantActif?:
                 {reponse.sources_actives.map((s) => LIBELLE_SOURCE[s] ?? s).join(", ") || "—"} · page {reponse.page ?? page}/
                 {totalPages}
               </p>
-              <div className="mb-4 flex justify-end">
+              <div className="mb-4 flex justify-start sm:justify-end">
                 <button
                   type="button"
                   onClick={allerComparaison}
@@ -963,10 +963,10 @@ export function RechercheFichesApp({ assistantActif = true }: { assistantActif?:
                   </p>
                 </div>
               )}
-              <ul className="space-y-2">
+              <ul className="divide-y divide-border border-y border-border">
                 {reponse.resultats.map((fiche, position) => (
                   <li key={`${fiche.code ?? position}`} data-code={fiche.code ?? undefined}>
-                    <article className="rounded-lg border border-border bg-background/60 px-4 py-3">
+                    <article className="border-l-2 border-l-transparent bg-card/55 px-3 py-4 transition-colors hover:border-l-primary hover:bg-card sm:px-4">
                       <div className="flex flex-wrap items-baseline gap-2">
                         {fiche.code ? <Link href={`/fiches/${encodeURIComponent(fiche.code)}`} className="font-mono text-xs text-primary underline-offset-2 hover:underline" aria-label={`Ouvrir la fiche ${fiche.code}`}>{fiche.code}</Link> : <span className="font-mono text-xs text-muted-foreground">—</span>}
                         <h2 className="text-sm font-medium">{fiche.titre ?? "Sans titre"}</h2>
