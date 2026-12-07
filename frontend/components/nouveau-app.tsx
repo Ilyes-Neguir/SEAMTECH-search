@@ -395,9 +395,9 @@ function NouveauAppInterne() {
   }
 
   return (
-    <div className="mx-auto max-w-3xl space-y-6 p-6" data-testid="nouveau-app">
+    <div className="mx-auto w-full max-w-5xl space-y-7 px-4 py-6 sm:px-6 lg:py-9" data-testid="nouveau-app">
       <div>
-        <h1 className="flex items-center gap-2 text-lg font-bold">
+        <h1 className="flex items-center gap-2 text-xl font-semibold tracking-tight sm:text-2xl">
           <FolderInput className="size-5" /> Déposer un dossier complet
         </h1>
         <p className="mt-1 text-xs text-muted-foreground">
@@ -407,7 +407,7 @@ function NouveauAppInterne() {
           Idempotent : rejouer un dossier ne crée rien.
         </p>
       </div>
-      <section className="space-y-3 rounded border border-primary/30 bg-primary/5 p-4" data-testid="panneau-televersement-lot">
+      <section className="space-y-4 border border-border border-t-2 border-t-primary bg-card p-4 sm:p-6" data-testid="panneau-televersement-lot">
         <div>
           <h2 className="text-sm font-semibold">Importer un dossier complet (recommandé)</h2>
           <p className="mt-1 text-xs text-muted-foreground">
@@ -419,8 +419,8 @@ function NouveauAppInterne() {
         <div
           data-testid="zone-depot-lot"
           className={cn(
-            "rounded border border-dashed px-4 py-6 text-center transition-colors",
-            dragActif ? "border-primary bg-primary/10" : "border-border bg-background/70",
+            "min-h-56 border border-dashed px-4 py-8 text-center transition-colors sm:py-10",
+            dragActif ? "border-primary bg-primary/10" : "border-border bg-background/40",
           )}
           onDragEnter={(e) => {
             e.preventDefault()
@@ -474,7 +474,7 @@ function NouveauAppInterne() {
               type="button"
               onClick={() => inputDossierLot.current?.click()}
               disabled={transfertEnCours || analyseDossier}
-              className="rounded bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground disabled:opacity-40"
+              className="min-h-11 bg-primary px-5 py-2.5 text-sm font-semibold text-primary-foreground disabled:opacity-40"
               data-testid="bouton-choisir-dossier-lot"
             >
               Choisir un dossier
@@ -483,7 +483,7 @@ function NouveauAppInterne() {
               type="button"
               onClick={() => inputFichiersLot.current?.click()}
               disabled={transfertEnCours || analyseDossier}
-              className="rounded border border-border bg-background px-4 py-2 text-sm font-medium disabled:opacity-40"
+              className="min-h-11 border border-border bg-background px-4 py-2.5 text-sm font-medium disabled:opacity-40"
               data-testid="bouton-choisir-fichiers-lot"
             >
               Choisir des fichiers
@@ -519,7 +519,7 @@ function NouveauAppInterne() {
           </p>
         )}
         {preparation && (
-          <div className="rounded border border-border bg-background p-3 text-sm" data-testid="resume-televersement">
+          <div className="border border-border border-l-2 border-l-primary bg-background p-4 text-sm sm:p-5" data-testid="resume-televersement">
             <p className="font-medium">
               {preparation.nomRacine} — {preparation.fichiers.length} fichier(s), {formaterOctets(preparation.tailleTotale)}
             </p>
@@ -592,25 +592,25 @@ function NouveauAppInterne() {
           </p>
         )}
       </section>
-      <div>
+      <div className="border-b border-border pb-3 pt-2">
         <h2 className="text-sm font-semibold">Mode avancé — dossier déjà présent sur le serveur</h2>
         <p className="mt-1 text-xs text-muted-foreground">
           Ce mode reste disponible pour un dossier d’affaire unique déjà accessible au backend.
         </p>
       </div>
-      <div className="flex gap-2">
+      <div className="flex min-w-0 flex-col gap-2 sm:flex-row">
         <input
           value={dossier}
           onChange={(e) => setDossier(e.target.value)}
           placeholder="/archive/CLIENT-1042-EX"
-          className="flex-1 rounded border border-border bg-input px-3 py-2 font-mono text-sm"
+          className="h-11 min-w-0 flex-1 border border-border bg-input px-3 py-2 font-mono text-sm"
           data-testid="champ-dossier"
         />
         <button
           type="button"
           onClick={deposer}
           disabled={!dossier.trim() || occupe}
-          className="rounded bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground disabled:opacity-40"
+          className="min-h-11 bg-primary px-5 py-2.5 text-sm font-semibold text-primary-foreground disabled:opacity-40"
           data-testid="bouton-deposer"
         >
           Déposer
