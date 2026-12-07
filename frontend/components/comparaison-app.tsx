@@ -220,11 +220,11 @@ function ComparaisonAppInterne() {
   }, [mode, idsInitiaux, comparaison, erreur, chargerComparaison])
 
   return (
-    <div className="mx-auto min-h-[calc(100vh-3.5rem)] max-w-6xl p-4">
-      <header className="mb-3 flex items-center gap-2">
+    <div className="mx-auto min-h-[calc(100vh-3.5rem)] w-full max-w-7xl px-4 py-6 sm:px-6 lg:py-9">
+      <header className="mb-5 flex items-start gap-3 border-b border-border pb-4">
         <Scale className="size-5" aria-hidden />
         <div>
-          <h1 className="text-base font-semibold">Comparaison de voiles — bloc par bloc</h1>
+          <h1 className="text-xl font-semibold tracking-tight sm:text-2xl">Comparaison de voiles — bloc par bloc</h1>
           <p className="text-xs text-muted-foreground">
             Écarts calculés B − A sur les valeurs canoniques vérifiées (corrections d’approbateur
             incluses). Lecture seule : aucun verdict de réutilisation ici.
@@ -234,12 +234,12 @@ function ComparaisonAppInterne() {
 
       {/* Bascule « deux voiles » / « groupe » : l'atelier compare rarement deux
           voiles seules, il compare un groupe du même bateau et du même type. */}
-      <div className="mb-3 flex gap-1" role="group" aria-label="Mode de comparaison" data-testid="bascule-mode">
+      <div className="mb-4 flex flex-wrap gap-2" role="group" aria-label="Mode de comparaison" data-testid="bascule-mode">
         <button
           type="button"
           onClick={() => setMode("deux")}
           className={cn(
-            "rounded border border-border px-3 py-1 text-xs",
+            "min-h-10 border border-border px-4 py-2 text-xs",
             mode === "deux" ? "bg-accent font-semibold text-accent-foreground" : "hover:bg-accent/40",
           )}
           data-testid="mode-deux"
@@ -251,7 +251,7 @@ function ComparaisonAppInterne() {
           type="button"
           onClick={() => setMode("groupe")}
           className={cn(
-            "rounded border border-border px-3 py-1 text-xs",
+            "min-h-10 border border-border px-4 py-2 text-xs",
             mode === "groupe" ? "bg-accent font-semibold text-accent-foreground" : "hover:bg-accent/40",
           )}
           data-testid="mode-groupe"
@@ -301,8 +301,8 @@ function ComparaisonAppInterne() {
             </ul>
           )}
 
-          <div className="overflow-x-auto rounded border border-border" data-testid="bloc-dimensions">
-            <table className="w-full text-xs" data-testid="tableau-dimensions">
+          <div className="max-w-full overflow-x-auto border border-border" data-testid="bloc-dimensions">
+            <table className="w-full min-w-[680px] text-xs" data-testid="tableau-dimensions">
               <thead>
                 <tr className="border-b border-border bg-muted/50 text-left">
                   <th className="px-2 py-1.5">Dimension</th>
@@ -337,7 +337,7 @@ function ComparaisonAppInterne() {
           </p>
 
           <div className="grid gap-4 md:grid-cols-3">
-            <div className="rounded border border-border p-3" data-testid="bloc-identification">
+            <div className="border border-border border-t-2 border-t-primary p-3" data-testid="bloc-identification">
               <h3 className="mb-2 text-xs font-semibold">Identification</h3>
               <ul className="space-y-1 text-xs">
                 {comparaison.blocs.identification.map((ligne) => (
@@ -355,7 +355,7 @@ function ComparaisonAppInterne() {
                 ))}
               </ul>
             </div>
-            <div className="rounded border border-border p-3" data-testid="bloc-materiaux">
+            <div className="border border-border border-t-2 border-t-primary p-3" data-testid="bloc-materiaux">
               <h3 className="mb-2 text-xs font-semibold">Matériaux</h3>
               {comparaison.blocs.materiaux.length === 0 && (
                 <p className="text-xs text-muted-foreground">Aucun matériau structuré des deux côtés.</p>
@@ -373,7 +373,7 @@ function ComparaisonAppInterne() {
                 ))}
               </ul>
             </div>
-            <div className="rounded border border-border p-3" data-testid="bloc-qualite">
+            <div className="border border-border border-t-2 border-t-primary p-3" data-testid="bloc-qualite">
               <h3 className="mb-2 text-xs font-semibold">Qualité & traçabilité</h3>
               <ul className="space-y-1 text-xs">
                 {comparaison.blocs.qualite.map((ligne) => (
