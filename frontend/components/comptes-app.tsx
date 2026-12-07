@@ -145,11 +145,11 @@ export function ComptesApp() {
   }
 
   return (
-    <div className="mx-auto min-h-[calc(100vh-3.5rem)] w-full max-w-6xl p-4 sm:p-6" data-testid="comptes-app">
+    <div className="mx-auto min-h-[calc(100vh-3.5rem)] w-full max-w-7xl px-4 py-6 sm:px-6 lg:py-9" data-testid="comptes-app">
       <header className="flex flex-wrap items-start justify-between gap-4 border-b border-border pb-4">
         <div>
           <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-primary">Administration technique</p>
-          <h1 className="mt-1 flex items-center gap-2 text-xl font-semibold">
+          <h1 className="mt-1 flex items-center gap-2 text-2xl font-semibold tracking-tight">
             <Users className="size-5 text-primary" aria-hidden /> Comptes et rôles
           </h1>
           <p className="mt-1 max-w-3xl text-xs leading-relaxed text-muted-foreground">
@@ -165,7 +165,7 @@ export function ComptesApp() {
       {message && <p className="mt-4 rounded border border-emerald-500/40 bg-emerald-500/10 px-3 py-2 text-xs text-emerald-200" role="status">{message}</p>}
       {erreur && <p className="mt-4 rounded border border-destructive/40 bg-destructive/10 px-3 py-2 text-xs text-destructive" role="alert">{erreur}</p>}
 
-      <form onSubmit={creerCompte} className="mt-5 rounded-xl border border-border bg-card p-5" data-testid="compte-creation-form">
+      <form onSubmit={creerCompte} className="mt-5 border border-border border-t-2 border-t-primary bg-card p-4 sm:p-6" data-testid="compte-creation-form">
         <h2 className="flex items-center gap-2 text-sm font-semibold">
           <UserPlus className="size-4 text-primary" aria-hidden /> Créer un compte nominatif
         </h2>
@@ -197,7 +197,7 @@ export function ComptesApp() {
         </button>
       </form>
 
-      <section className="mt-5 overflow-hidden rounded-xl border border-border bg-card" aria-label="Liste des comptes">
+      <section className="mt-5 overflow-hidden border border-border border-t-2 border-t-primary bg-card" aria-label="Liste des comptes">
         <div className="border-b border-border px-4 py-3">
           <h2 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Comptes existants</h2>
         </div>
