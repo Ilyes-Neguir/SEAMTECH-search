@@ -481,6 +481,36 @@ validé le petit ensemble.
 
 ---
 
+## Mettre à jour uniquement le frontend
+
+Pour déployer un correctif d'interface sans reconstruire ni redémarrer PostgreSQL,
+Redis, MinIO, l'API ou le worker, exécuter depuis PowerShell à la racine du dépôt :
+
+```powershell
+docker compose --env-file .\.env -f .\docker-compose.yml build frontend
+if ($LASTEXITCODE -ne 0) { throw "Build frontend échoué." }
+
+docker compose --env-file .\.env -f .\docker-compose.yml up -d --no-deps frontend
+if ($LASTEXITCODE -ne 0) { throw "Mise à jour frontend échouée." }
+
+docker compose --env-file .\.env -f .\docker-compose.yml ps frontend
+Invoke-RestMethod -Uri http://127.0.0.1:3000/api/health
+```
+
+`build frontend` construit uniquement l'image Next.js. `up --no-deps frontend`
+remplace uniquement le conteneur frontend et ne demande pas à Compose de recréer
+ses dépendances. C'est le chemin à utiliser pour un changement de CSS ou de code
+frontend seul.
+
+Pour mettre à jour toute la pile, ne pas utiliser `up --build frontend` comme
+substitut : le Compose local référence l'image MinIO construite localement
+`seamtech-minio:local`. Si cette image n'existe pas encore sur le poste, Compose
+essaiera de la télécharger d'un registre et échouera. Construire d'abord l'image
+avec `bash scripts/construire_image_minio.sh` depuis Git Bash, puis utiliser la
+procédure de mise à jour complète.
+
+---
+
 ## Annexe — Arrêter, redémarrer, et quoi transmettre en cas de problème
 
 ```powershell
