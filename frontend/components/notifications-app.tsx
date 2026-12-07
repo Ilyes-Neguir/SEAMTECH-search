@@ -92,7 +92,7 @@ export function NotificationsApp() {
   }
 
   return (
-    <div className="mx-auto min-h-[calc(100vh-3.5rem)] w-full max-w-4xl p-4 sm:p-6" data-testid="notifications-app">
+    <div className="mx-auto min-h-[calc(100vh-3.5rem)] w-full max-w-6xl px-4 py-6 sm:px-6 lg:py-9" data-testid="notifications-app">
       <header className="flex flex-wrap items-start justify-between gap-4 border-b border-border pb-4">
         <div>
           <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-primary">Boîte personnelle</p>
@@ -104,10 +104,10 @@ export function NotificationsApp() {
           </p>
         </div>
         <div className="flex gap-2">
-          <button type="button" onClick={() => void charger()} className="inline-flex items-center gap-2 rounded border border-border px-3 py-2 text-xs hover:bg-accent">
+          <button type="button" onClick={() => void charger()} className="inline-flex min-h-10 items-center gap-2 border border-border px-3 py-2 text-xs hover:bg-accent">
             <RefreshCw className={cn("size-3.5", chargement && "animate-spin")} aria-hidden /> Actualiser
           </button>
-          <button type="button" onClick={() => void toutLire()} disabled={nonLues === 0} className="inline-flex items-center gap-2 rounded bg-primary px-3 py-2 text-xs font-semibold text-primary-foreground disabled:opacity-50">
+          <button type="button" onClick={() => void toutLire()} disabled={nonLues === 0} className="inline-flex min-h-10 items-center gap-2 bg-primary px-3 py-2 text-xs font-semibold text-primary-foreground disabled:opacity-50">
             <CheckCheck className="size-3.5" aria-hidden /> Tout marquer lu
           </button>
         </div>
@@ -115,7 +115,7 @@ export function NotificationsApp() {
 
       {erreur && <p className="mt-4 rounded border border-destructive/40 bg-destructive/10 px-3 py-2 text-xs text-destructive" role="alert">{erreur}</p>}
 
-      <div className="mt-4 overflow-hidden rounded-xl border border-border bg-card">
+      <div className="mt-5 overflow-hidden border border-border border-t-2 border-t-primary bg-card">
         {chargement && notifications.length === 0 && <p className="p-6 text-sm text-muted-foreground">Chargement des notifications…</p>}
         {!chargement && notifications.length === 0 && <p className="p-6 text-sm text-muted-foreground">Aucune notification.</p>}
         <ul className="divide-y divide-border/60">
@@ -132,7 +132,7 @@ export function NotificationsApp() {
                     <h2 className="text-xs font-semibold">{notification.titre}</h2>
                     <time className="text-[10px] text-muted-foreground">{dateLisible(notification.cree_le)}</time>
                   </div>
-                  <p className="mt-1 whitespace-pre-wrap text-[11px] leading-relaxed text-muted-foreground">{notification.message}</p>
+                  <p className="mt-1 whitespace-pre-wrap text-xs leading-relaxed text-muted-foreground">{notification.message}</p>
                   <div className="mt-2 flex flex-wrap items-center gap-2 text-[10px] text-muted-foreground">
                     {notification.type_demande && <span>{typeDemandeLibelle(notification.type_demande)}</span>}
                     {notification.statut_demande && <span>· {statutDemandeLibelle(notification.statut_demande)}</span>}

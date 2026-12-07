@@ -108,23 +108,23 @@ export function QualiteApp() {
   if (!data) return null
 
   return (
-    <div className="space-y-6 p-6" data-testid="qualite-app">
-      <h1 className="text-xl font-bold">Tableau de bord qualité — données réelles</h1>
+    <div className="mx-auto w-full max-w-7xl space-y-5 px-4 py-6 sm:px-6 lg:py-9" data-testid="qualite-app">
+      <h1 className="border-b border-border pb-4 text-xl font-semibold tracking-tight sm:text-2xl">Tableau de bord qualité — données réelles</h1>
       <p className="text-xs text-muted-foreground">
         Sources : fiche_champ_extrait, fiche_validation, fiche_anomalie, recherche_log, lot_import/dossier. Aucune donnée inventée.
       </p>
 
-      <section className="rounded border p-4">
+      <section className="border border-border border-l-2 border-l-primary bg-card/55 p-4 sm:p-5">
         <h2 className="font-semibold">Taux extraction auto</h2>
         <p className="text-xs text-muted-foreground">{data.taux_extraction_auto.definition} — {data.taux_extraction_auto.unite} — {data.taux_extraction_auto.periode}</p>
         <p className="mt-2 text-2xl font-mono">{data.taux_extraction_auto.taux_auto_pct ?? "—"} %</p>
         <p className="text-xs">{data.taux_extraction_auto.auto} auto / {data.taux_extraction_auto.total_champs} total ({data.taux_extraction_auto.corriges} corrigés)</p>
       </section>
 
-      <section className="rounded border p-4">
+      <section className="border border-border border-l-2 border-l-primary bg-card/55 p-4 sm:p-5">
         <h2 className="font-semibold">Taux correction par champ (classement → quel gabarit améliorer)</h2>
         <p className="text-xs text-muted-foreground">Définition: par champ nb corrigés/total — Unité: ratio — Période: tout historique</p>
-        <table className="mt-2 w-full text-xs">
+        <div className="mt-3 overflow-x-auto"><table className="w-full min-w-[34rem] text-xs">
           <thead>
             <tr className="text-left text-muted-foreground">
               <th>Champ</th>
@@ -143,10 +143,10 @@ export function QualiteApp() {
               </tr>
             ))}
           </tbody>
-        </table>
+        </table></div>
       </section>
 
-      <section className="rounded border p-4">
+      <section className="border border-border border-l-2 border-l-primary bg-card/55 p-4 sm:p-5">
         <h2 className="font-semibold">Temps validation par fiche médiane+p95</h2>
         <p className="text-xs text-muted-foreground">{data.temps_validation.definition} — {data.temps_validation.unite} — {data.temps_validation.periode}</p>
         <p className="mt-2">
@@ -155,7 +155,7 @@ export function QualiteApp() {
         </p>
       </section>
 
-      <section className="rounded border p-4">
+      <section className="border border-border border-l-2 border-l-primary bg-card/55 p-4 sm:p-5">
         <h2 className="font-semibold">Anomalies plus fréquentes par type</h2>
         <p className="text-xs text-muted-foreground">Définition: COUNT par code — Unité: compte — Période: tout historique</p>
         <ul className="mt-2 text-xs">
@@ -167,14 +167,14 @@ export function QualiteApp() {
         </ul>
       </section>
 
-      <section className="rounded border p-4">
+      <section className="border border-border border-l-2 border-l-primary bg-card/55 p-4 sm:p-5">
         <h2 className="font-semibold">Volume fiches par statut / en attente validation</h2>
         <p className="text-xs text-muted-foreground">{data.volume_par_statut.definition} — {data.volume_par_statut.unite} — {data.volume_par_statut.periode}</p>
         <p className="mt-2">Total: {data.volume_par_statut.total} — En attente: {data.volume_par_statut.en_attente_validation}</p>
         <p className="text-xs font-mono">{JSON.stringify(data.volume_par_statut.par_statut)}</p>
       </section>
 
-      <section className="rounded border p-4">
+      <section className="border border-border border-l-2 border-l-primary bg-card/55 p-4 sm:p-5">
         <h2 className="font-semibold">Usage recherches / jour + part sans résultat (split canal)</h2>
         <p className="text-xs text-muted-foreground">{data.usage_recherches.definition} — {data.usage_recherches.unite} — {data.usage_recherches.periode}</p>
         <p className="mt-2">30j total: {data.usage_recherches.total_30j} — sans résultat: {data.usage_recherches.sans_resultat_30j} ({data.usage_recherches.part_sans_resultat_pct_30j}%)</p>
@@ -200,7 +200,7 @@ export function QualiteApp() {
         </details>
       </section>
 
-      <section className="rounded border p-4">
+      <section className="border border-border border-l-2 border-l-primary bg-card/55 p-4 sm:p-5">
         <h2 className="font-semibold">Lots / imports</h2>
         <p className="text-xs text-muted-foreground">{data.lots.definition} — {data.lots.unite} — {data.lots.periode}</p>
         <p className="mt-2">Lots: {data.lots.total_lots} — Dossiers: {data.lots.total_dossiers}</p>
@@ -208,7 +208,7 @@ export function QualiteApp() {
         <p className="text-xs">Par statut dossier: {JSON.stringify(data.lots.par_statut_dossier)}</p>
       </section>
 
-      <section className="rounded border p-4" data-testid="indicateur-doublons">
+      <section className="border border-border border-l-2 border-l-primary bg-card/55 p-4 sm:p-5" data-testid="indicateur-doublons">
         <h2 className="font-semibold">Doublons détectés (avant validation)</h2>
         <p className="text-xs text-muted-foreground">
           {data.doublons_detectes.definition} — {data.doublons_detectes.unite} — {data.doublons_detectes.periode}
@@ -225,7 +225,7 @@ export function QualiteApp() {
         </p>
       </section>
 
-      <section className="rounded border p-4" data-testid="indicateur-par-utilisateur">
+      <section className="border border-border border-l-2 border-l-primary bg-card/55 p-4 sm:p-5" data-testid="indicateur-par-utilisateur">
         <h2 className="font-semibold">Qui a validé quoi (comptes nominatifs)</h2>
         <p className="text-xs text-muted-foreground">
           {data.taux_par_utilisateur.definition} — {data.taux_par_utilisateur.unite} —{" "}
