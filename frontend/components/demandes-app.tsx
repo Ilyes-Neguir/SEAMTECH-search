@@ -230,11 +230,11 @@ export function DemandesApp() {
   }
 
   return (
-    <div className="mx-auto min-h-[calc(100vh-3.5rem)] w-full max-w-[1500px] p-4 sm:p-6" data-testid="approvals-app">
+    <div className="mx-auto min-h-[calc(100vh-3.5rem)] w-full max-w-[1600px] px-4 py-6 sm:px-6 lg:py-9" data-testid="approvals-app">
       <header className="flex flex-wrap items-start justify-between gap-4 border-b border-border pb-4">
         <div>
           <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-primary">Circuit d’approbation</p>
-          <h1 className="mt-1 flex items-center gap-2 text-xl font-semibold">
+          <h1 className="mt-1 flex items-center gap-2 text-2xl font-semibold tracking-tight">
             <ClipboardList className="size-5 text-primary" aria-hidden /> Demandes d’approbation
           </h1>
           <p className="mt-1 max-w-3xl text-xs leading-relaxed text-muted-foreground">
@@ -251,14 +251,14 @@ export function DemandesApp() {
         </button>
       </header>
 
-      <div className="mt-4 flex flex-wrap gap-2" role="tablist" aria-label="Vues des demandes">
+      <div className="mt-4 flex flex-wrap gap-2 border-b border-border" role="tablist" aria-label="Vues des demandes">
         {estApprobateur && (
           <button
             type="button"
             role="tab"
             aria-selected={vue === "a_decider"}
             onClick={() => changerVue("a_decider")}
-            className={cn("rounded px-3 py-2 text-xs font-medium", vue === "a_decider" ? "bg-primary text-primary-foreground" : "bg-accent text-muted-foreground")}
+            className={cn("min-h-10 border-b-2 px-3 py-2 text-xs font-medium", vue === "a_decider" ? "border-primary bg-primary/10 text-foreground" : "border-transparent text-muted-foreground hover:bg-accent/40")}
             data-testid="vue-a-decider"
           >
             À décider
@@ -269,7 +269,7 @@ export function DemandesApp() {
           role="tab"
           aria-selected={vue === "miennes"}
           onClick={() => changerVue("miennes")}
-          className={cn("rounded px-3 py-2 text-xs font-medium", vue === "miennes" ? "bg-primary text-primary-foreground" : "bg-accent text-muted-foreground")}
+          className={cn("min-h-10 border-b-2 px-3 py-2 text-xs font-medium", vue === "miennes" ? "border-primary bg-primary/10 text-foreground" : "border-transparent text-muted-foreground hover:bg-accent/40")}
           data-testid="vue-miennes"
         >
           Mes demandes
@@ -280,7 +280,7 @@ export function DemandesApp() {
             role="tab"
             aria-selected={vue === "toutes"}
             onClick={() => changerVue("toutes")}
-            className={cn("rounded px-3 py-2 text-xs font-medium", vue === "toutes" ? "bg-primary text-primary-foreground" : "bg-accent text-muted-foreground")}
+            className={cn("min-h-10 border-b-2 px-3 py-2 text-xs font-medium", vue === "toutes" ? "border-primary bg-primary/10 text-foreground" : "border-transparent text-muted-foreground hover:bg-accent/40")}
             data-testid="vue-toutes"
           >
             Toutes
@@ -327,7 +327,7 @@ export function DemandesApp() {
       {erreur && <p className="mt-4 rounded border border-destructive/40 bg-destructive/10 px-3 py-2 text-xs text-destructive" role="alert">{erreur}</p>}
 
       <div className="mt-4 grid gap-4 lg:grid-cols-[minmax(20rem,0.85fr)_minmax(0,1.15fr)]">
-        <section className="overflow-hidden rounded-xl border border-border bg-card" aria-label="Liste des demandes">
+        <section className="overflow-hidden border border-border border-t-2 border-t-primary bg-card" aria-label="Liste des demandes">
           <div className="flex items-center justify-between border-b border-border px-4 py-3">
             <h2 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Demandes</h2>
             <span className="text-[10px] text-muted-foreground">{total} au total</span>
@@ -368,7 +368,7 @@ export function DemandesApp() {
           </footer>
         </section>
 
-        <section className="rounded-xl border border-border bg-card p-5" aria-label="Détail de la demande" data-testid="approval-detail">
+        <section className="border border-border border-t-2 border-t-primary bg-card p-4 sm:p-6" aria-label="Détail de la demande" data-testid="approval-detail">
           {!detail && <p className="text-sm text-muted-foreground">Sélectionnez une demande pour voir son détail et son historique de décision.</p>}
           {detail && (
             <>
