@@ -82,6 +82,18 @@ docker compose --env-file deploy/.env.production -f docker-compose.prod.yml ps
 
 Wait for `postgres`, `redis`, `web`, `worker`, `sauvegarde`, and `frontend` to be
 healthy. `provisionner-extensions` is a one-shot job and should exit successfully.
+Redis uses AOF with `appendfsync everysec` and the named `redis-data` volume mounted
+at `/data`; this preserves the durable queue across container recreation, but is
+not a backup against host or disk loss. Never use `docker compose down -v` in a
+routine deployment or rollback.
+
+For an existing installation created from an older production Compose file that
+had no Redis data volume, do not recreate Redis until accepted and processing
+jobs have been drained or the old Redis `/data` has been preserved and migrated.
+If queue state cannot be verified, pause the rollout and reconcile jobs with the
+PostgreSQL `import_jobs` record before proceeding. A new deployment creates an
+empty named volume and does not require this migration.
+
 Check logs for a service that is not healthy:
 
 ```bash

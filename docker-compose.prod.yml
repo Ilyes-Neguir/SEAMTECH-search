@@ -73,6 +73,8 @@ services:
       REDIS_PASSWORD: ${REDIS_PASSWORD:?Set REDIS_PASSWORD}
     command: ["redis-server", "--requirepass", "${REDIS_PASSWORD:?Set REDIS_PASSWORD}", "--appendonly", "yes", "--appendfsync", "everysec", "--save", "900", "1"]
     networks: [private]
+    volumes:
+      - redis-data:/data
     mem_limit: 1g
     cpus: 1.0
     healthcheck:
@@ -250,4 +252,5 @@ networks:
 
 volumes:
   postgres-data:
+  redis-data:
   minio-ci-data:

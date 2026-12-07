@@ -95,6 +95,18 @@ def test_production_ci_builds_both_architectures_scans_and_restores_synthetic_da
     assert job["env"]["SEAMTECH_CORPUS_HOST_PATH"] != "./donnees/etape0"
 
 
+def test_production_redis_aof_uses_a_named_persistent_volume() -> None:
+    compose = yaml.safe_load((ROOT / "docker-compose.prod.yml").read_text(encoding="utf-8"))
+    redis = compose["services"]["redis"]
+
+    assert "--appendonly" in redis["command"]
+    assert "yes" in redis["command"]
+    assert "--appendfsync" in redis["command"]
+    assert "everysec" in redis["command"]
+    assert "redis-data:/data" in redis["volumes"]
+    assert "redis-data" in compose["volumes"]
+
+
 def test_reserve_qualification_runs_the_minio_image_built_from_archived_sources() -> None:
     workflow = yaml.safe_load((ROOT / ".github/workflows/qualification-reserves.yml").read_text(encoding="utf-8"))
     steps = workflow["jobs"]["qualification"]["steps"]
