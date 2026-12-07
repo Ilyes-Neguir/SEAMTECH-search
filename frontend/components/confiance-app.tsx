@@ -321,11 +321,11 @@ function ConfianceAppInterne({ role }: { role: Role }) {
   }, [extractions, filtre])
 
   return (
-    <div className="mx-auto max-w-7xl space-y-4 p-4">
+    <div className="mx-auto w-full max-w-7xl space-y-5 px-4 py-6 sm:px-6 lg:py-9">
       <header className="flex items-center gap-2">
         <Gauge className="h-6 w-6" aria-hidden />
         <div>
-          <h1 className="text-xl font-bold">Confiance de réutilisation</h1>
+          <h1 className="text-2xl font-semibold tracking-tight">Confiance de réutilisation</h1>
           <p className="text-sm text-muted-foreground">
             Indice de cohérence robuste (médiane / MAD / IQR) d’une voile face aux voiles du même modèle et du même
             type. Jamais de pourcentage sous 5 échantillons ni sur population hétérogène.
@@ -340,8 +340,8 @@ function ConfianceAppInterne({ role }: { role: Role }) {
         </div>
       ) : null}
 
-      <div className="grid gap-4 lg:grid-cols-[340px_1fr]">
-        <section className="space-y-3 rounded-lg border p-4">
+      <div className="grid gap-4 lg:grid-cols-[minmax(18rem,0.8fr)_minmax(0,1.8fr)]">
+        <section className="space-y-3 border border-border border-t-2 border-t-primary bg-card/55 p-4 sm:p-5">
           <h2 className="text-sm font-semibold uppercase tracking-wide">Voile candidate</h2>
           <input
             value={filtre}
@@ -418,7 +418,7 @@ function ConfianceAppInterne({ role }: { role: Role }) {
               {evaluation ? (
                 <div className="space-y-4" data-testid="confiance-resultat">
                   <BadgeVerdict evaluation={evaluation} />
-                  <div className="rounded-lg border p-4">
+                  <div className="border border-border border-t-2 border-t-primary bg-card/55 p-4 sm:p-5">
                     <h3 className="mb-2 text-sm font-semibold uppercase tracking-wide">
                       Justification — dispersion par dimension
                     </h3>
@@ -454,13 +454,13 @@ function ConfianceAppInterne({ role }: { role: Role }) {
                   </div>
                 </div>
               ) : (
-                <div className="rounded-lg border p-4 text-sm text-muted-foreground">
+                <div className="border border-border bg-card/55 p-4 text-sm text-muted-foreground">
                   Aucune évaluation persistée pour cette candidate pour le moment.
                 </div>
               )}
 
               {population ? (
-                <div className="rounded-lg border p-4">
+                <div className="border border-border border-t-2 border-t-primary bg-card/55 p-4 sm:p-5">
                   <h3 className="mb-1 text-sm font-semibold uppercase tracking-wide">
                     Population {population.modele_bateau ?? ""} · {population.type_voile}
                   </h3>
@@ -499,7 +499,7 @@ function ConfianceAppInterne({ role }: { role: Role }) {
               ) : null}
 
               {historique.length > 0 ? (
-                <div className="rounded-lg border p-4">
+                <div className="border border-border border-t-2 border-t-primary bg-card/55 p-4 sm:p-5">
                   <h3 className="mb-2 text-sm font-semibold uppercase tracking-wide">Évaluations persistées</h3>
                   <ul className="space-y-1 text-sm" data-testid="confiance-historique">
                     {historique.map((h) => (
