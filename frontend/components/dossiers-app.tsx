@@ -48,8 +48,8 @@ export function DossiersApp() {
   }, [charger, statut])
 
   return (
-    <div className="mx-auto max-w-5xl space-y-4 p-6" data-testid="dossiers-app">
-      <h1 className="text-lg font-bold">Dossiers</h1>
+    <div className="mx-auto w-full max-w-7xl space-y-5 px-4 py-6 sm:px-6 lg:py-9" data-testid="dossiers-app">
+      <h1 className="border-b border-border pb-4 text-xl font-semibold tracking-tight sm:text-2xl">Dossiers</h1>
       {erreur && <p className="text-sm text-destructive">{erreur}</p>}
       {reponse && (
         <>
@@ -57,7 +57,7 @@ export function DossiersApp() {
             <button
               type="button"
               onClick={() => setStatut("")}
-              className={cn("rounded border px-2 py-1", statut === "" ? "border-primary text-primary" : "border-border text-muted-foreground")}
+              className={cn("min-h-9 border px-3 py-1.5 text-xs", statut === "" ? "border-primary bg-primary/10 text-foreground" : "border-border text-muted-foreground hover:bg-accent/40")}
             >
               toutes ({Object.values(reponse.facettes).reduce((a, b) => a + b, 0)})
             </button>
@@ -66,13 +66,14 @@ export function DossiersApp() {
                 key={s}
                 type="button"
                 onClick={() => setStatut(s)}
-                className={cn("rounded border px-2 py-1", statut === s ? "border-primary text-primary" : "border-border text-muted-foreground")}
+                className={cn("min-h-9 border px-3 py-1.5 text-xs", statut === s ? "border-primary bg-primary/10 text-foreground" : "border-border text-muted-foreground hover:bg-accent/40")}
               >
                 {s} ({n})
               </button>
             ))}
           </div>
-          <table className="w-full text-left text-xs" data-testid="tableau-fiches">
+          <div className="max-w-full overflow-x-auto border-y border-border" role="region" aria-label="Liste des fiches" tabIndex={0}>
+          <table className="w-full min-w-[850px] text-left text-xs" data-testid="tableau-fiches">
             <thead className="text-muted-foreground">
               <tr className="border-b border-border">
                 <th className="py-2 pr-3">Code</th>
@@ -113,6 +114,7 @@ export function DossiersApp() {
               ))}
             </tbody>
           </table>
+          </div>
         </>
       )}
     </div>
