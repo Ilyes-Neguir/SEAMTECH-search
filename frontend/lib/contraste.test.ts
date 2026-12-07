@@ -180,12 +180,67 @@ test("la palette déclare bien les deux thèmes, en couleurs exploitables", () =
   // de COULEUR de texte devenait non mesurable, la liste changerait et le
   // test l'exigerait.
   const nonMesurees = [...brutJour.keys()].filter((nom) => !jour.has(nom)).sort()
-  const attendues = ["border", "input", "radius"]
+  const attendues = [
+    "border",
+    "radius",
+    "sx-border-strong",
+    "sx-easing",
+    "sx-motion-fast",
+    "sx-motion-page",
+    "sx-motion-panel",
+    "sx-radius-control",
+    "sx-radius-panel",
+    "sx-shadow-raised",
+    "sx-space-unit",
+  ]
   assert.deepEqual(
     nonMesurees,
     attendues,
     "tokens non mesurables : attendu bordure/entrée/rayon uniquement",
   )
+})
+
+test("boutons et champs de base gardent géométrie technique et focus visible", () => {
+  const bouton = readFileSync(path.join(RACINE, "components", "ui", "button.tsx"), "utf-8")
+  const champ = readFileSync(path.join(RACINE, "components", "ui", "input.tsx"), "utf-8")
+  for (const classe of ["h-10", "rounded-[2px]", "focus-visible:ring-2", "focus-visible:ring-offset-2"]) {
+    assert.ok(bouton.includes(classe), `Button: classe attendue absente « ${classe} »`)
+  }
+  for (const classe of ["h-10", "rounded-[2px]", "bg-input", "focus-visible:ring-2", "aria-invalid:ring-2"]) {
+    assert.ok(champ.includes(classe), `Input: classe attendue absente « ${classe} »`)
+  }
+})
+
+test("tokens de la refonte gardent les surfaces sailmaking et leurs contrastes AA mesurés", () => {
+  const variablesNuit = blocVariables(css, ".dark")
+  assert.equal(brutJour.get("card"), "#fbf8f0", "surface jour: toile claire")
+  assert.equal(variablesNuit.get("card"), "#0d1823", "surface nuit: encre de mer")
+  assert.equal(brutJour.get("muted"), "#efe9da", "surface enfoncée jour")
+  assert.equal(variablesNuit.get("muted"), "#0a141e", "surface enfoncée nuit")
+  assert.equal(brutJour.get("sx-surface-raised"), "var(--card)")
+  assert.equal(brutJour.get("sx-surface-sunken"), "var(--muted)")
+  assert.equal(brutJour.get("sx-radius-control"), "2px")
+  assert.equal(brutJour.get("sx-radius-panel"), "4px")
+  assert.equal(brutJour.get("sx-space-unit"), "4px")
+  assert.equal(brutJour.get("sx-motion-fast"), "120ms")
+  assert.equal(brutJour.get("sx-motion-panel"), "200ms")
+  assert.equal(brutJour.get("sx-motion-page"), "320ms")
+
+  for (const [theme, jeu] of [["jour", jour], ["nuit", nuit]] as [string, Map<string, Rgb>][]) {
+    for (const [texte, fond] of [
+      ["foreground", "sx-surface-raised"],
+      ["muted-foreground", "sx-surface-sunken"],
+      ["popover-foreground", "sx-surface-raised"],
+    ]) {
+      const couleurTexte = jeu.get(texte)
+      const couleurFond = jeu.get(fond)
+      assert.ok(couleurTexte && couleurFond, `thème ${theme}: ${texte} ou ${fond} non mesurable`)
+      assert.ok(
+        contraste(couleurTexte, couleurFond) >= SEUIL_TEXTE,
+        `thème ${theme}: ${texte} sur ${fond} sous ${SEUIL_TEXTE}:1`,
+      )
+    }
+  }
 })
 
 for (const [theme, jeu] of [

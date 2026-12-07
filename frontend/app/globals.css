@@ -61,17 +61,17 @@
   color-scheme: light;
   --background: #f6f1e6;
   --foreground: #152730;
-  --card: #fffdf7;
+  --card: #fbf8f0;
   --card-foreground: #152730;
-  --popover: #fffdf7;
+  --popover: #fbf8f0;
   --popover-foreground: #152730;
   --primary: #8f5c07;
-  --primary-foreground: #fffaf0;
-  --secondary: #eae1cd;
-  --secondary-foreground: #26343a;
-  --muted: #ece4d3;
-  --muted-foreground: #5c665f;
-  --accent: #eadfc6;
+  --primary-foreground: #ffffff;
+  --secondary: #efe9da;
+  --secondary-foreground: #152730;
+  --muted: #efe9da;
+  --muted-foreground: #566a75;
+  --accent: #efe9da;
   --accent-foreground: #152730;
   --destructive: #b3261e;
   --success: #1e7a4c;
@@ -83,30 +83,43 @@
   --corrige: #7c3aed;
   --corrige-texte: #6d28d9;
   --chart-2: #2e6f8e;
-  --border: rgba(21, 39, 48, 0.16);
-  --input: rgba(21, 39, 48, 0.22);
+  --border: rgba(21, 39, 48, 0.14);
+  --input: #efe9da;
   --ring: #8f5c07;
-  --radius: 0.5rem;
+  --radius: 0.25rem;
+
+  /* Tokens d'atelier partagés : les rôles de couleur restent ceux de la palette existante. */
+  --sx-surface-raised: var(--card);
+  --sx-surface-sunken: var(--muted);
+  --sx-border-strong: rgba(21, 39, 48, 0.24);
+  --sx-radius-control: 2px;
+  --sx-radius-panel: 4px;
+  --sx-space-unit: 4px;
+  --sx-motion-fast: 120ms;
+  --sx-motion-panel: 200ms;
+  --sx-motion-page: 320ms;
+  --sx-easing: cubic-bezier(0.2, 0, 0, 1);
+  --sx-shadow-raised: 0 0 0 1px var(--sx-border-strong), 0 12px 32px -12px rgba(0, 0, 0, 0.6);
 }
 
 .dark {
   color-scheme: dark;
   --background: #08111a;
-  --foreground: #edf2ee;
-  --card: #0d1b28;
-  --card-foreground: #edf2ee;
-  --popover: #0d1b28;
-  --popover-foreground: #edf2ee;
+  --foreground: #e8eef2;
+  --card: #0d1823;
+  --card-foreground: #e8eef2;
+  --popover: #122030;
+  --popover-foreground: #e8eef2;
   --primary: #f2a93b;
-  --primary-foreground: #241503;
-  --secondary: #12232f;
-  --secondary-foreground: #edf2ee;
-  --muted: #0f1f2b;
-  --muted-foreground: #9db2ab;
-  --accent: #16303f;
-  --accent-foreground: #edf2ee;
-  --destructive: #ff6b5e;
-  --success: #4cc38a;
+  --primary-foreground: #1a1204;
+  --secondary: #122030;
+  --secondary-foreground: #e8eef2;
+  --muted: #0a141e;
+  --muted-foreground: #7c8b97;
+  --accent: #122030;
+  --accent-foreground: #e8eef2;
+  --destructive: #e5604d;
+  --success: #5fb38a;
   --success-texte: #4cc38a;
   --warning: #ff7a45;
   --warning-texte: #ffa07a;
@@ -115,10 +128,13 @@
   --corrige: #8b5cf6;
   --corrige-texte: #c4b5fd;
   --chart-2: #3d8fa8;
-  --border: rgba(237, 242, 238, 0.13);
-  --input: rgba(237, 242, 238, 0.18);
+  --border: rgba(214, 226, 236, 0.10);
+  --input: #0a141e;
   --ring: #f2a93b;
-  --radius: 0.5rem;
+  --radius: 0.25rem;
+  --sx-surface-raised: var(--card);
+  --sx-surface-sunken: var(--muted);
+  --sx-border-strong: rgba(214, 226, 236, 0.18);
 }
 
 /* --- Gestes d'atelier ---------------------------------------------------- */
@@ -271,14 +287,15 @@
   }
   body {
     @apply bg-background text-foreground;
+    font-size: 0.9375rem;
+    line-height: 1.55;
     font-feature-settings: 'cv02', 'cv03', 'cv04', 'cv11';
-    /* Laizes de la toile : filets horizontaux presque invisibles, la trame
-       du tissu à voile sous chaque écran. */
-    background-image: repeating-linear-gradient(
-      0deg,
-      transparent 0 76px,
-      color-mix(in oklab, var(--foreground) 3.2%, transparent) 76px 77px
-    );
+    background-image: none;
+  }
+
+  .font-mono,
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
   }
   ::selection {
     background: color-mix(in oklab, var(--primary) 32%, transparent);
@@ -309,11 +326,36 @@
      ------------------------------------------------------------------- */
   select option,
   select optgroup {
-    background-color: var(--popover);
-    color: var(--popover-foreground);
+    background-color: var(--sx-surface-raised);
+    color: var(--foreground);
   }
   input[type="checkbox"],
   input[type="radio"] {
     accent-color: var(--primary);
+  }
+}
+
+/* Les volets natifs de filtres reprennent les surfaces sémantiques des deux thèmes. */
+select {
+  color: var(--foreground);
+  background-color: var(--sx-surface-sunken);
+  border-radius: var(--sx-radius-control);
+  transition: border-color var(--sx-motion-fast) var(--sx-easing),
+    box-shadow var(--sx-motion-fast) var(--sx-easing);
+}
+
+select:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+select option:checked {
+  background-color: var(--accent);
+  color: var(--accent-foreground);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  select {
+    transition: none;
   }
 }
