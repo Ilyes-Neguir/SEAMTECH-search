@@ -120,7 +120,7 @@ export function ComparaisonGroupe({
 
   return (
     <div className="space-y-3" data-testid="comparaison-groupe">
-      <section className="rounded border border-border p-3" data-testid="selection-groupe">
+      <section className="border border-border border-t-2 border-t-primary bg-card/55 p-4" data-testid="selection-groupe">
         <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
           <h3 className="text-xs font-semibold">
             Fiches à comparer — {idsActifs.length} (issues de la recherche)
@@ -221,8 +221,8 @@ export function ComparaisonGroupe({
             </p>
           )}
 
-          <div className="overflow-x-auto rounded border border-border">
-            <table className="w-full text-xs" data-testid="tableau-groupe">
+          <div className="max-w-full overflow-x-auto border border-border">
+            <table className="w-full min-w-[760px] text-xs" data-testid="tableau-groupe">
               <caption className="sr-only">
                 Attributs comparés en lignes, une colonne par fiche. Les écarts sont calculés par rapport à la fiche
                 de référence.
