@@ -662,7 +662,7 @@ function ValidationAppInterne() {
       )}
       {aideRaccourcis && (
         <div role="dialog" aria-modal="true" aria-labelledby="aide-raccourcis-titre" className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4" data-testid="aide-raccourcis">
-          <section className="w-full max-w-md rounded-lg border border-border bg-background p-5 shadow-xl">
+          <section className="w-full max-w-md border border-border border-t-2 border-t-primary bg-background p-5 sm:p-7">
             <h2 id="aide-raccourcis-titre" className="text-lg font-semibold">Raccourcis de validation</h2>
             <ul className="mt-3 space-y-2 text-sm">
               <li><kbd>V</kbd> — valider (les anomalies demandent confirmation)</li>
@@ -675,9 +675,9 @@ function ValidationAppInterne() {
           </section>
         </div>
       )}
-      <div className="grid min-h-0 flex-1 grid-cols-[22rem_minmax(0,1fr)_minmax(0,1.1fr)]">
+      <div className="grid min-h-0 flex-1 grid-cols-1 grid-rows-[minmax(14rem,0.65fr)_minmax(18rem,1fr)_minmax(14rem,0.8fr)] md:grid-cols-[18rem_minmax(0,1fr)] md:grid-rows-[minmax(0,1fr)_minmax(0,1fr)] xl:grid-cols-[20rem_minmax(0,1fr)_minmax(0,1.1fr)] xl:grid-rows-1">
         {/* file de validation */}
-        <aside className="flex min-h-0 flex-col border-r border-border">
+        <aside className="flex min-h-0 flex-col border-b border-border md:row-span-2 md:border-r xl:row-span-1 xl:border-b-0">
           <header className="flex items-center justify-between border-b border-border p-3">
             <h2 className="text-sm font-semibold">File de validation</h2>
             <button type="button" onClick={chargerFile} className="text-muted-foreground hover:text-foreground" aria-label="Rafraîchir">
@@ -766,7 +766,7 @@ function ValidationAppInterne() {
         </aside>
 
         {/* fiche + correction */}
-        <section className="min-h-0 overflow-auto">
+        <section className="min-h-0 overflow-auto border-b border-border xl:border-b-0">
           {!codeActif && <p className="p-6 text-sm text-muted-foreground">Choisissez une fiche dans la file.</p>}
           {codeActif && (
             <>
@@ -833,7 +833,7 @@ function ValidationAppInterne() {
         </section>
 
         {/* visionneuse */}
-        <aside className="min-h-0 border-l border-border" data-testid="panneau-pdf">
+        <aside className="col-start-1 min-h-0 border-border md:col-start-2 md:border-l xl:col-start-auto" data-testid="panneau-pdf">
           <VisionneusePiece
             // Le document n'est affiché que s'il APPARTIENT à la fiche active :
             // même si une réponse arrivait malgré la garde, l'écran ne
