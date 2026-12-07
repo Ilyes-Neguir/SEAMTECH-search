@@ -133,13 +133,13 @@ export function GabaritsApp() {
   }
 
   return (
-    <div className="space-y-6 p-6" data-testid="gabarits-app">
-      <h1 className="text-xl font-bold">Gabarits — registre versionné + brouillons</h1>
+    <div className="mx-auto w-full max-w-7xl space-y-5 px-4 py-6 sm:px-6 lg:py-9" data-testid="gabarits-app">
+      <h1 className="border-b border-border pb-4 text-xl font-semibold tracking-tight sm:text-2xl">Gabarits — registre versionné + brouillons</h1>
       <p className="text-xs text-muted-foreground">
         K.2 : depuis PDF variante inconnue → brouillon (champs, zones page+rectangle, confiance). Opérateur ajuste, prévisualise via viewer, enregistre comme nouvelle version dans registre existant /gabarits/{"{code}"}/versions (pas registre parallèle). Garde-fou: brouillon NON validé ne sert jamais extraction.
       </p>
 
-      <section className="rounded border p-4">
+      <section className="border border-border border-l-2 border-l-primary bg-card/55 p-4 sm:p-5">
         <h2 className="font-semibold">Registre gabarits (actifs)</h2>
         <ul className="mt-2 text-xs">
           {gabarits.map((g) => (
@@ -157,9 +157,9 @@ export function GabaritsApp() {
       )}
 
       {peutAdministrerGabarits && (
-      <section className="rounded border p-4">
+      <section className="border border-border border-l-2 border-l-primary bg-card/55 p-4 sm:p-5">
         <h2 className="font-semibold">Créer brouillon depuis PDF variante (§10.2)</h2>
-        <div className="mt-2 flex items-center gap-2">
+        <div className="mt-3 flex flex-wrap items-center gap-2">
           {/* Nom accessible OBLIGATOIRE (axe « label », critique). */}
           <input
             type="file"
@@ -175,7 +175,7 @@ export function GabaritsApp() {
         {message && <p className="mt-2 text-xs text-muted-foreground">{message}</p>}
 
         {brouillonCourant && (
-          <div className="mt-4 grid grid-cols-2 gap-4">
+          <div className="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-2">
             <div>
               <h3 className="text-sm font-semibold">Brouillon {brouillonCourant.code}</h3>
               <p className="text-xs">{brouillonCourant.description}</p>
@@ -206,7 +206,7 @@ export function GabaritsApp() {
       </section>
       )}
 
-      <section className="rounded border p-4">
+      <section className="border border-border border-l-2 border-l-primary bg-card/55 p-4 sm:p-5">
         <h2 className="font-semibold">Brouillons existants</h2>
         <ul className="mt-2 text-xs">
           {brouillons.map((b) => (
