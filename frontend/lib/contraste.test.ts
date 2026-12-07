@@ -243,6 +243,21 @@ test("tokens de la refonte gardent les surfaces sailmaking et leurs contrastes A
   }
 })
 
+// Fond effectivement mesuré par axe dans la surcouche de chargement de
+// VisionneusePiece (bg-background/70 au-dessus de l'aperçu). Le voile compose
+// le fond de page avec le document et peut être plus sombre qu'une surface
+// canonique ; le token secondaire doit rester AA sur cette couleur aussi.
+const FOND_VOILE_APERCU = "#e7e3d8"
+
+test("le texte secondaire reste AA sur le voile de chargement de l’aperçu", () => {
+  const texte = jour.get("muted-foreground")
+  assert.ok(texte, "muted-foreground jour non mesurable")
+  assert.ok(
+    contraste(texte, hexVersRgb(FOND_VOILE_APERCU)) >= SEUIL_TEXTE,
+    `muted-foreground sur le voile ${FOND_VOILE_APERCU} sous ${SEUIL_TEXTE}:1`,
+  )
+})
+
 for (const [theme, jeu] of [
   ["jour", jour],
   ["nuit", nuit],
