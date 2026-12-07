@@ -23,8 +23,8 @@ export function SearchApp() {
   return (
     <div className="flex min-h-dvh flex-col">
       {/* Header */}
-      <header className="sticky top-0 z-20 border-b border-border bg-background/85 backdrop-blur-md">
-        <div className="mx-auto w-full max-w-6xl px-4 py-4 sm:px-6">
+      <header className="sticky top-0 z-20 border-b border-border border-t-2 border-t-primary bg-background">
+        <div className="mx-auto w-full max-w-7xl px-4 py-4 sm:px-6">
           <div className="flex items-center justify-between gap-4">
             <SeamtechLogo className="h-8 w-auto sm:h-9" />
             <div className="flex items-center gap-3">
@@ -59,10 +59,10 @@ export function SearchApp() {
       <ImportPanel />
 
       {/* Body */}
-      <div className="mx-auto flex w-full max-w-6xl flex-1 gap-0 px-4 sm:px-6">
+      <div className="mx-auto flex w-full max-w-7xl flex-1 gap-0 px-4 sm:px-6">
         <div
           className={cn(
-            "min-w-0 flex-1 border-x border-border bg-card/40",
+            "min-w-0 flex-1 border-x border-border bg-card/30",
             selected ? "hidden lg:block" : "block",
           )}
         >
@@ -81,7 +81,7 @@ export function SearchApp() {
         </div>
 
         {selected && (
-          <div className="w-full border-r border-border lg:w-[400px] lg:shrink-0">
+          <div className="w-full border-r border-border bg-card/30 lg:w-[420px] lg:shrink-0">
             <div className="sticky top-[164px] h-[calc(100dvh-164px)]">
               <PreviewPanel result={selected} onClose={() => setSelected(null)} />
             </div>

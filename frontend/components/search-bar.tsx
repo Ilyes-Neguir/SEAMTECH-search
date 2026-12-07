@@ -27,7 +27,7 @@ export function SearchBar({ value, onChange, onSubmit, loading, autoFocus }: Sea
     <div className="flex w-full items-center gap-2">
       <div
         className={cn(
-          "group flex h-12 flex-1 items-center gap-3 rounded-lg border border-input bg-card px-4",
+          "group flex h-12 min-w-0 flex-1 items-center gap-3 border border-input bg-card px-3 sm:px-4",
           "focus-within:border-primary/60 focus-within:ring-2 focus-within:ring-ring/25",
         )}
       >
@@ -67,7 +67,7 @@ export function SearchBar({ value, onChange, onSubmit, loading, autoFocus }: Sea
         onClick={onSubmit}
         disabled={loading}
         className={cn(
-          "h-12 shrink-0 rounded-lg bg-primary px-6 text-sm font-semibold text-primary-foreground",
+          "h-12 shrink-0 bg-primary px-4 text-sm font-semibold text-primary-foreground sm:px-6",
           "transition-colors hover:bg-primary/90 disabled:opacity-60",
         )}
       >
