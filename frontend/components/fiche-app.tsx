@@ -205,7 +205,7 @@ export function FicheApp({ code }: { code: string }) {
   }, [parametres, champsAffiches])
 
   return (
-    <div className="grid h-[calc(100vh-3.5rem)] min-h-0 grid-cols-[minmax(20rem,0.9fr)_minmax(0,1.1fr)]" data-testid="fiche-app">
+    <div className="grid h-[calc(100vh-3.5rem)] min-h-0 grid-cols-1 grid-rows-[minmax(22rem,1.2fr)_minmax(18rem,0.8fr)] md:grid-cols-[minmax(20rem,0.9fr)_minmax(0,1.1fr)] md:grid-rows-1" data-testid="fiche-app">
       <section className="min-h-0 overflow-auto" tabIndex={0} aria-label="Détails de la fiche">
         <header className="border-b border-border p-4">
           <div className="flex flex-wrap items-start justify-between gap-3">
@@ -214,7 +214,7 @@ export function FicheApp({ code }: { code: string }) {
               <h1 className="mt-1 font-mono text-lg font-bold" data-testid="fiche-code">{code}</h1>
               {detailAffiche && <p className="mt-1 text-sm text-muted-foreground">{detailAffiche.titre || "Sans titre"}</p>}
             </div>
-            {detailAffiche && <span className="rounded-full border border-border px-2.5 py-1 text-[10px] uppercase tracking-wider">{detailAffiche.statut}</span>}
+            {detailAffiche && <span className="shrink-0 border border-border px-2.5 py-1 text-[10px] uppercase tracking-wider">{detailAffiche.statut}</span>}
           </div>
           {erreur && <p role="alert" className="mt-2 text-xs text-destructive">{erreur}</p>}
           {detailAffiche && (
@@ -316,7 +316,7 @@ export function FicheApp({ code }: { code: string }) {
         </section>
       </section>
 
-      <aside className="min-h-0 border-l border-border">
+      <aside className="min-h-0 border-t border-border md:border-l md:border-t-0">
         <VisionneusePiece piece={pieceActive} zone={zone} />
       </aside>
     </div>
