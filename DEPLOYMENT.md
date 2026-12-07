@@ -51,8 +51,11 @@ separate random secrets, and keep `SEAMTECH_UI_PASSWORD` empty unless a temporar
 shared rescue login is deliberately needed. An empty value disables that rescue
 login; named accounts continue to work.
 
-Set `SEAMTECH_ALLOWED_HOSTS` to the exact comma-separated DNS names that users
-will send in the HTTP `Host` header. It must be non-empty in production. Set
+Set `SEAMTECH_ALLOWED_HOSTS` to the public DNS name(s) users will send in the
+HTTP `Host` header **and** the internal Compose DNS name `web`. The frontend
+calls the API at `http://web:8000`, so the backend's `TrustedHostMiddleware`
+checks `web` on those server-to-server requests. The value must be non-empty in
+production; for example: `app.example.com,web`. Set
 `SEAMTECH_WEB_BIND=127.0.0.1` when a reverse proxy on the Docker host connects via
 loopback; for a proxy in another network namespace, use a firewall-restricted
 interface and ensure only that proxy can reach port 3000. Never publish the
