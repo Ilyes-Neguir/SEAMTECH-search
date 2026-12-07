@@ -109,6 +109,12 @@ def test_production_allowed_hosts_include_the_frontend_backend_service_name() ->
     assert "${SEAMTECH_ALLOWED_HOSTS:?" in production_requirement
 
 
+def test_filled_production_env_files_are_ignored_by_git() -> None:
+    ignores = (ROOT / ".gitignore").read_text(encoding="utf-8").splitlines()
+    assert "/.env.production" in ignores
+    assert "/deploy/.env.production" in ignores
+
+
 def test_production_redis_aof_uses_a_named_persistent_volume() -> None:
     compose = yaml.safe_load((ROOT / "docker-compose.prod.yml").read_text(encoding="utf-8"))
     redis = compose["services"]["redis"]

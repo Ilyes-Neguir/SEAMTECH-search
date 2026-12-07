@@ -34,3 +34,7 @@ docs/recette/junit-*.xml
 .claude/
 agent/
 skills-lock.json
+
+# Local production secrets — never add the filled deployment file to Git.
+/.env.production
+/deploy/.env.production
