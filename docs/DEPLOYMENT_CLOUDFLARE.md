@@ -82,7 +82,7 @@ Dans `deploy/.env.production`, renseigner les valeurs de la section 2 du runbook
 | Variable | Valeur | Pourquoi |
 |---|---|---|
 | `SEAMTECH_BEHIND_TLS_PROXY` | `true` | L'auth par jeton sur hôte non-local l'exige (garde de démarrage). |
-| `SEAMTECH_ALLOW_NETWORK_ACCESS` | `true` | Le service écoute au-delà du loopback (via le Tunnel). |
+| `SEAMTECH_ALLOW_NETWORK_ACCESS` | `true` (fixé par `docker-compose.prod.yml`) | Active l’écoute réseau de l’API sur le réseau privé Compose; ne pas ajouter une valeur distincte au fichier d’environnement. |
 | `SEAMTECH_ALLOWED_HOSTS` | `app.example.com,web` | Domaine public et nom DNS interne Compose utilisé par le frontend pour joindre l’API. Remplacer le domaine par le vrai domaine, garder `web`. |
 | `SEAMTECH_AUTH_TOKEN` | secret long et unique | Protège l'API. |
 | `SEAMTECH_SESSION_SECRET` | secret long et unique | Signe les cookies de session. |
