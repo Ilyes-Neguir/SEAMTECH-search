@@ -573,7 +573,11 @@ function ValidationAppInterne() {
           data-testid={erreur ? "message-erreur" : "message-ok"}
         >
           <span className="flex-1">{erreur ?? message}</span>
-          <button type="button" onClick={() => { setMessage(null); setErreur(null) }}>
+          <button
+            type="button"
+            aria-label="Fermer le message"
+            onClick={() => { setMessage(null); setErreur(null) }}
+          >
             <CircleX className="size-3.5" />
           </button>
         </div>
@@ -693,7 +697,12 @@ function ValidationAppInterne() {
               data-testid="filtre-gabarit"
             />
           </div>
-          <ul className="min-h-0 flex-1 overflow-auto" data-testid="file-validation">
+          <ul
+            className="min-h-0 flex-1 overflow-auto"
+            data-testid="file-validation"
+            aria-label="Liste des fiches à valider"
+            tabIndex={0}
+          >
             {file.length === 0 && tempsFiches.length > 0 && (
             <li className="border-b border-border p-3 text-xs" data-testid="chrono-session">
               Session terminée — {tempsFiches.length} fiche(s) : médiane {(medianeMs / 1000).toFixed(1)} s, min {(tempsTries[0] / 1000).toFixed(1)} s, max {(tempsTries[tempsTries.length - 1] / 1000).toFixed(1)} s. Mesure locale uniquement.
