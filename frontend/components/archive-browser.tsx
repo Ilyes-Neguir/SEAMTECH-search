@@ -85,7 +85,7 @@ export function ArchiveBrowser() {
             {reponse ? `${reponse.total.toLocaleString("fr-FR")} fichier(s)` : chargement ? "Chargement…" : "Catalogue"}
           </span>
         </div>
-        <div className="mx-auto mt-4 grid max-w-[1600px] grid-cols-1 gap-2 sm:grid-cols-[minmax(16rem,1fr)_12rem_12rem_auto]">
+        <div className="mx-auto mt-4 grid max-w-[1600px] grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-[minmax(16rem,1fr)_12rem_12rem_auto]">
           <label className="relative block">
             <Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
             <input
