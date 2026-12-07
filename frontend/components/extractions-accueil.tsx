@@ -30,7 +30,7 @@ export function ExtractionsAccueil() {
 
   return (
     <div>
-      <nav className="flex gap-1 border-b border-border px-3 pt-2" aria-label="Famille d’extractions">
+      <nav className="flex flex-wrap gap-2 border-b border-border px-3 pt-2" aria-label="Famille d’extractions">
         {(
           [
             ["voiles", "Voiles"],
@@ -42,8 +42,8 @@ export function ExtractionsAccueil() {
             type="button"
             onClick={() => changer(code)}
             className={cn(
-              "rounded-t border border-b-0 border-border px-3 py-1.5 text-xs font-semibold",
-              famille === code ? "bg-accent" : "bg-transparent text-muted-foreground hover:text-foreground",
+              "min-h-10 border-b-2 px-4 py-2 text-xs font-semibold",
+              famille === code ? "border-primary bg-primary/10 text-foreground" : "border-transparent bg-transparent text-muted-foreground hover:text-foreground",
             )}
             data-testid={`famille-${code}`}
             aria-pressed={famille === code}

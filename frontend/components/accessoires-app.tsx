@@ -268,8 +268,8 @@ function AccessoiresAppInterne() {
           {erreur ?? message}
         </div>
       )}
-      <div className="grid min-h-0 flex-1 grid-cols-[20rem_minmax(0,1fr)]">
-        <aside className="flex min-h-0 flex-col border-r border-border">
+      <div className="grid min-h-0 flex-1 grid-cols-1 grid-rows-[minmax(14rem,0.65fr)_minmax(0,1fr)] lg:grid-cols-[18rem_minmax(0,1fr)] lg:grid-rows-1">
+        <aside className="flex min-h-0 flex-col border-b border-border lg:border-b-0 lg:border-r">
           <header className="flex items-center justify-between border-b border-border p-3">
             <h2 className="text-sm font-semibold">Extractions d’accessoires</h2>
             <button type="button" onClick={() => void chargerFile()} className="text-muted-foreground hover:text-foreground" aria-label="Rafraîchir">

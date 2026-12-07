@@ -401,9 +401,9 @@ function ExtractionsAppInterne() {
           {erreur ?? message}
         </div>
       )}
-      <div className="grid min-h-0 flex-1 grid-cols-[20rem_minmax(0,1fr)_minmax(0,1.1fr)]">
+      <div className="grid min-h-0 flex-1 grid-cols-1 grid-rows-[minmax(14rem,0.65fr)_minmax(18rem,1fr)_minmax(14rem,0.8fr)] md:grid-cols-[18rem_minmax(0,1fr)] md:grid-rows-[minmax(0,1fr)_minmax(0,1fr)] 2xl:grid-cols-[20rem_minmax(0,1fr)_minmax(0,1.1fr)] 2xl:grid-rows-1">
         {/* file des extractions */}
-        <aside className="flex min-h-0 flex-col border-r border-border">
+        <aside className="flex min-h-0 flex-col border-b border-border md:row-span-2 md:border-r 2xl:row-span-1 2xl:border-b-0">
           <header className="flex items-center justify-between border-b border-border p-3">
             <h2 className="text-sm font-semibold">Extractions de voiles</h2>
             <button type="button" onClick={() => void chargerFile()} className="text-muted-foreground hover:text-foreground" aria-label="Rafraîchir">
@@ -480,7 +480,7 @@ function ExtractionsAppInterne() {
         </aside>
 
         {/* détail : liaison bateau + valeurs corrigibles */}
-        <section className="min-h-0 overflow-auto" data-testid="detail-extraction">
+        <section className="min-h-0 overflow-auto border-b border-border 2xl:border-b-0" data-testid="detail-extraction">
           {!extraction && (
             <p className="p-4 text-sm text-muted-foreground">
               Sélectionnez une extraction : le PDF source s’affiche à droite, les valeurs et le
@@ -754,7 +754,7 @@ function ExtractionsAppInterne() {
         </section>
 
         {/* visionneuse PDF */}
-        <aside className="min-h-0 border-l border-border" data-testid="panneau-pdf">
+        <aside className="col-start-1 min-h-0 border-border md:col-start-2 md:border-l 2xl:col-start-auto" data-testid="panneau-pdf">
           <VisionneusePiece
             // Jamais le PDF d'une autre extraction : la pièce est étiquetée par
             // l'extraction active, comme sur l'écran de validation.
