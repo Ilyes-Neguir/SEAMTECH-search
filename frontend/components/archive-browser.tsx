@@ -147,11 +147,13 @@ export function ArchiveBrowser() {
               ))}
             </ul>
           </div>
-          <footer className="flex items-center justify-between border-t border-border px-4 py-3">
-            <button type="button" onClick={() => setOffset((value) => Math.max(0, value - PAGE_SIZE))} disabled={offset === 0 || chargement} className="inline-flex items-center gap-1 rounded border border-border px-2.5 py-1.5 text-xs disabled:opacity-40"><ChevronLeft className="size-3.5" /> Précédent</button>
-            <span className="text-[10px] text-muted-foreground">Page {Math.floor(offset / PAGE_SIZE) + 1}</span>
-            <button type="button" onClick={() => setOffset((value) => value + PAGE_SIZE)} disabled={!reponse?.has_more || chargement} className="inline-flex items-center gap-1 rounded border border-border px-2.5 py-1.5 text-xs disabled:opacity-40">Suivant <ChevronRight className="size-3.5" /></button>
-          </footer>
+          {reponse && reponse.total > 0 ? (
+            <footer className="flex items-center justify-between border-t border-border px-4 py-3">
+              <button type="button" onClick={() => setOffset((value) => Math.max(0, value - PAGE_SIZE))} disabled={offset === 0 || chargement} className="inline-flex items-center gap-1 rounded border border-border px-2.5 py-1.5 text-xs disabled:opacity-40"><ChevronLeft className="size-3.5" /> Précédent</button>
+              <span className="text-[10px] text-muted-foreground">Page {Math.floor(offset / PAGE_SIZE) + 1}</span>
+              <button type="button" onClick={() => setOffset((value) => value + PAGE_SIZE)} disabled={!reponse?.has_more || chargement} className="inline-flex items-center gap-1 rounded border border-border px-2.5 py-1.5 text-xs disabled:opacity-40">Suivant <ChevronRight className="size-3.5" /></button>
+            </footer>
+          ) : null}
         </section>
         <section className={cn("min-h-[24rem]", !pieceActive && "hidden lg:block")}>
           {pieceActive ? (
