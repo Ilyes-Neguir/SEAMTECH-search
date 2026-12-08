@@ -422,7 +422,7 @@ function NouveauAppInterne() {
         <div
           data-testid="zone-depot-lot"
           className={cn(
-            "rounded border border-dashed px-4 py-6 text-center transition-colors",
+            "sx-dropzone sx-corners rounded border border-dashed px-4 py-6 text-center transition-colors",
             dragActif ? "border-primary bg-primary/10" : "border-border bg-background/70",
           )}
           onDragEnter={(e) => {
