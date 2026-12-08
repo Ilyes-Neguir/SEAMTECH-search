@@ -645,7 +645,7 @@ export function RechercheFichesApp({ assistantActif = true }: { assistantActif?:
           <select
             value={tri}
             onChange={(e) => changerTri(e.target.value)}
-            className="rounded border border-border bg-input px-2 py-2 text-xs text-foreground"
+            className="h-10 min-w-[10.5rem] rounded border border-border bg-input px-2 text-xs text-foreground"
             data-testid="recherche-tri"
             aria-label="Trier les résultats"
           >

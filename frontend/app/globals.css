@@ -558,6 +558,74 @@ html.dark {
     border-radius: 2px;
     background-color: color-mix(in srgb, var(--foreground) 7%, transparent);
   }
+
+  /* ------------------------------------------------------------------------
+     Bandeau haut : la couture d'ambre, le filet de routes, le trait actif.
+     ---------------------------------------------------------------------- */
+  .sx-nav-seam {
+    position: absolute;
+    inset-inline: 0;
+    top: 0;
+    height: 2px;
+    background: linear-gradient(90deg, transparent, var(--primary), transparent);
+    opacity: 0.6;
+    animation: sx-seam 9s ease-in-out infinite;
+    pointer-events: none;
+  }
+
+  .sx-navstrip {
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+    -webkit-mask-image: linear-gradient(to right, #000 0, #000 calc(100% - 24px), transparent 100%);
+    mask-image: linear-gradient(to right, #000 0, #000 calc(100% - 24px), transparent 100%);
+  }
+
+  .sx-navstrip::-webkit-scrollbar {
+    display: none;
+  }
+
+  .sx-navlink__trait {
+    position: absolute;
+    left: 0.625rem;
+    right: 0.625rem;
+    bottom: 0;
+    height: 2px;
+    background-color: var(--primary);
+    transform: scaleX(0);
+    transform-origin: left center;
+    transition: transform 220ms var(--sx-ease);
+  }
+
+  .sx-navlink:hover .sx-navlink__trait,
+  .sx-navlink[aria-current='page'] .sx-navlink__trait {
+    transform: scaleX(1);
+  }
+
+  /* Entrée de page : les panneaux montent au lieu d'apparaître d'un coup. */
+  .sx-rise {
+    animation: sx-rise 420ms var(--sx-ease) both;
+  }
+
+  .sx-rise--2 {
+    animation-delay: 60ms;
+  }
+
+  .sx-rise--3 {
+    animation-delay: 120ms;
+  }
+
+  /* Carte de données : le filet s'allume côté ambre au survol. */
+  .sx-hover-panel {
+    transition:
+      border-color var(--sx-t-panel) var(--sx-ease),
+      transform var(--sx-t-panel) var(--sx-ease),
+      box-shadow var(--sx-t-panel) var(--sx-ease);
+  }
+
+  .sx-hover-panel:hover {
+    border-color: var(--sx-border-strong);
+    transform: translateY(-1px);
+  }
 }
 
 @layer base {
@@ -572,11 +640,11 @@ html.dark {
       linear-gradient(45deg, transparent 50%, currentColor 50%),
       linear-gradient(135deg, currentColor 50%, transparent 50%);
     background-position:
-      calc(100% - 15px) calc(50% - 1px),
-      calc(100% - 10px) calc(50% - 1px);
+      calc(100% - 13px) calc(50% - 1px),
+      calc(100% - 8px) calc(50% - 1px);
     background-size: 5px 5px, 5px 5px;
     background-repeat: no-repeat;
-    padding-inline-end: 1.85rem;
+    padding-inline-end: 1.9rem !important;
     border: 1px solid var(--input);
     border-radius: 2px;
     background-color: var(--card);
