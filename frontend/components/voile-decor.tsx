@@ -17,6 +17,7 @@
 
 import { useEffect, useRef, useState } from "react"
 import { decisionVoile3d, doitDessinerVoile3d } from "@/lib/voile3d"
+import { PlanDeVoile } from "@/components/decor/plan-de-voile"
 
 const VERT = `
 attribute vec2 aPos;
@@ -108,26 +109,9 @@ function hexVersRgb(hex: string): [number, number, number] {
   ]
 }
 
-/** Plan de voile en traits fins — fallback 2D (SVG pur, currentColor). */
+/** Plan de voile coté — repli 2D : le même dessin que la planche d'accueil. */
 export function VoilePlan({ className }: { className?: string }) {
-  return (
-    <svg viewBox="0 0 200 240" fill="none" className={className} aria-hidden="true">
-      {/* Guindant (bord d'attaque) */}
-      <path d="M40 20 L40 220" stroke="currentColor" strokeWidth="1.2" opacity="0.7" />
-      {/* Chute (bord de fuite) */}
-      <path d="M40 20 Q 150 90 165 200" stroke="currentColor" strokeWidth="1.2" opacity="0.7" />
-      {/* Bordure */}
-      <path d="M40 220 Q 110 215 165 200" stroke="currentColor" strokeWidth="1.2" opacity="0.7" />
-      {/* Lattes */}
-      <path d="M40 70 Q 95 78 118 82" stroke="currentColor" strokeWidth="0.8" opacity="0.45" />
-      <path d="M40 120 Q 110 128 138 138" stroke="currentColor" strokeWidth="0.8" opacity="0.45" />
-      <path d="M40 170 Q 125 178 155 182" stroke="currentColor" strokeWidth="0.8" opacity="0.45" />
-      {/* Point d'écoute */}
-      <circle cx="165" cy="200" r="2.5" fill="currentColor" opacity="0.8" />
-      {/* Tête */}
-      <circle cx="40" cy="20" r="2.5" fill="currentColor" opacity="0.8" />
-    </svg>
-  )
+  return <PlanDeVoile className={className} />
 }
 
 export function VoileDecor({ className, force = 1 }: { className?: string; force?: number }) {

@@ -499,6 +499,106 @@ html.dark {
     animation: sx-wind 26s linear infinite;
   }
 
+  /* ------------------------------------------------------------------------
+     Le loft : la planche de gauche de la connexion. Papier d'atelier le jour,
+     encre de mer la nuit. Le contenu passe par les jetons, donc il suit.
+     ---------------------------------------------------------------------- */
+  .sx-loft {
+    background-color: #efe8d9;
+    background-image:
+      radial-gradient(120% 84% at 50% 0%, color-mix(in srgb, var(--primary) 12%, transparent), transparent 70%),
+      linear-gradient(to bottom, transparent 62%, color-mix(in srgb, var(--foreground) 5%, transparent));
+    border-right: 1px solid var(--sx-border-strong);
+  }
+
+  .dark .sx-loft,
+  .sx-loft:is(.dark *) {
+    background-color: #08111a;
+    background-image:
+      radial-gradient(120% 84% at 50% 0%, color-mix(in srgb, var(--primary) 9%, transparent), transparent 72%),
+      linear-gradient(to bottom, transparent 58%, rgba(0, 0, 0, 0.42));
+  }
+
+  /* Bandeau de diagnostic : le message brut devient une pièce d'instrument. */
+  .sx-diag {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.75rem;
+    border: 1px solid color-mix(in srgb, var(--destructive) 38%, transparent);
+    background-color: color-mix(in srgb, var(--destructive) 7%, transparent);
+    border-radius: 4px;
+    padding: 0.85rem 1rem;
+  }
+
+  .sx-diag__code {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--destructive);
+  }
+
+  .sx-diag__text {
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    line-height: 1.5;
+    color: var(--foreground);
+    overflow-wrap: anywhere;
+  }
+
+  /* Écran d'attente d'un panneau : lignes de trame aux bonnes cotes. */
+  .sx-attente {
+    display: grid;
+    gap: 0.6rem;
+  }
+
+  .sx-attente span {
+    display: block;
+    height: 0.85rem;
+    border-radius: 2px;
+    background-color: color-mix(in srgb, var(--foreground) 7%, transparent);
+  }
+}
+
+@layer base {
+  /*
+   * Listes déroulantes : le volet natif est repeint par l'OS et casse la nuit.
+   * On garde un chevron dessiné (deux traits), jamais la flèche du système.
+   */
+  select {
+    appearance: none;
+    -webkit-appearance: none;
+    background-image:
+      linear-gradient(45deg, transparent 50%, currentColor 50%),
+      linear-gradient(135deg, currentColor 50%, transparent 50%);
+    background-position:
+      calc(100% - 15px) calc(50% - 1px),
+      calc(100% - 10px) calc(50% - 1px);
+    background-size: 5px 5px, 5px 5px;
+    background-repeat: no-repeat;
+    padding-inline-end: 1.85rem;
+    border: 1px solid var(--input);
+    border-radius: 2px;
+    background-color: var(--card);
+    color: var(--foreground);
+    font-size: 0.8125rem;
+    height: 2.5rem;
+    line-height: 1.2;
+  }
+
+  select:hover:not(:disabled) {
+    border-color: var(--sx-border-strong);
+  }
+
+  select:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+  }
+
+  select[aria-invalid='true'] {
+    border-color: var(--destructive);
+  }
+
   .sx-wind path:nth-child(2) {
     animation-duration: 34s;
     animation-direction: reverse;

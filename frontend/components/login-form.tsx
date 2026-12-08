@@ -10,7 +10,7 @@ import { VoileDecor } from '@/components/voile-decor'
 import { CoordLabel } from '@/components/decor/coord-label'
 import { DraftSpinner } from '@/components/decor/draft-curve'
 import { HairlineGrid } from '@/components/decor/hairline-grid'
-import { SailPlanLines } from '@/components/decor/sail-plan-lines'
+import { PlanDeVoile } from '@/components/decor/plan-de-voile'
 import { WindLines } from '@/components/decor/wind-lines'
 import { resolveNextPath } from '@/lib/authed-fetch'
 import { rafraichirSessionGlobale } from '@/lib/use-session'
@@ -106,12 +106,13 @@ export function LoginForm({ signupEnabled = false }: { signupEnabled?: boolean }
 
   return (
     <div className="relative min-h-dvh bg-background lg:grid lg:grid-cols-[58%_42%]">
-      {/* La voile d'accueil : purement décorative, aria-hidden de bout en bout. */}
-      <aside
-        aria-hidden="true"
-        className="relative hidden overflow-hidden bg-[#08111A] lg:flex lg:flex-col"
-      >
-        <HairlineGrid className="opacity-80" />
+      {/*
+        La planche du loft : papier d'atelier le jour, encre de mer la nuit.
+        Purement décorative, aria-hidden de bout en bout.
+      */}
+      <aside aria-hidden="true" className="sx-loft relative hidden overflow-hidden lg:flex lg:flex-col">
+        <HairlineGrid className="opacity-60" />
+
         {/* Roses des vents décoratives (tracés seuls, aucun nœud de texte). */}
         <svg
           viewBox="0 0 100 100"
@@ -137,6 +138,7 @@ export function LoginForm({ signupEnabled = false }: { signupEnabled?: boolean }
           <path d="M50 94 L47 50 L50 50 L53 50 Z" fill="currentColor" opacity="0.6" />
           <path d="M6 50 L50 47 L50 50 L50 53 Z" fill="currentColor" opacity="0.6" />
         </svg>
+
         <svg
           viewBox="0 0 600 60"
           preserveAspectRatio="none"
@@ -157,28 +159,28 @@ export function LoginForm({ signupEnabled = false }: { signupEnabled?: boolean }
             opacity="0.6"
           />
         </svg>
-        <WindLines className="absolute right-0 top-24 h-40 w-[28rem] text-[#F2A93B] opacity-30" />
+        <WindLines className="absolute right-0 top-24 h-40 w-[28rem] text-primary opacity-30" />
 
         <div className="relative z-10 flex items-center justify-between px-10 pt-9">
-          <CoordLabel className="text-[#A9B7C2]">Guindant · Chute · Point d’écoute</CoordLabel>
-          <span className="font-mono text-[10px] uppercase tracking-[0.2em] text-[#A9B7C2]">
+          <CoordLabel>Guindant · Chute · Point d’écoute</CoordLabel>
+          <span className="font-mono text-[10px] uppercase tracking-[0.2em] text-muted-foreground">
             Plan n° 001 — voilerie
           </span>
         </div>
 
         <div className="relative z-10 mt-10 px-10">
-          <span className="font-mono text-[11px] uppercase tracking-[0.24em] text-[#F2A93B]">
+          <span className="font-mono text-[11px] uppercase tracking-[0.24em] text-primary">
             SEAMTECH · archives techniques
           </span>
-          <p className="titre-voile mt-5 text-5xl leading-[0.98] text-[#E8EEF2] xl:text-6xl">
+          <p className="titre-voile mt-5 text-5xl leading-[0.98] text-foreground xl:text-6xl">
             L’atelier
             <br />
             prend le large
           </p>
-          <span className="mt-5 block h-[2px] w-16 bg-[#F2A93B]" />
-          <p className="mt-5 max-w-md text-sm leading-relaxed text-[#A9B7C2]">
-            Plans, cotes et gabarits de la voilerie — cousus, classés,
-            retrouvés en un souffle. Montez à bord : le quart commence.
+          <span className="mt-5 block h-[2px] w-16 bg-primary" aria-hidden="true" />
+          <p className="mt-5 max-w-md text-sm leading-relaxed text-muted-foreground">
+            Plans, cotes et gabarits de la voilerie — cousus, classés, retrouvés en un souffle. Montez
+            à bord : le quart commence.
           </p>
         </div>
 
@@ -186,18 +188,20 @@ export function LoginForm({ signupEnabled = false }: { signupEnabled?: boolean }
           <VoileDecor className="h-[19rem] w-[16rem] xl:h-[23rem] xl:w-[19rem]" />
         </div>
 
-        <div className="relative z-10 flex items-center justify-between border-t border-[#E8EEF2]/10 px-10 py-4">
-          <span className="font-mono text-[10px] uppercase tracking-[0.18em] text-[#A9B7C2]">Chute</span>
-          <span className="font-mono text-[10px] uppercase tracking-[0.18em] text-[#A9B7C2]">Bord de fuite</span>
-          <span className="font-mono text-[10px] uppercase tracking-[0.18em] text-[#F2A93B]">SX</span>
+        <div className="relative z-10 flex items-center justify-between border-t border-border px-10 py-5">
+          <span className="font-mono text-[10px] uppercase tracking-[0.18em] text-muted-foreground">Chute</span>
+          <span className="font-mono text-[10px] uppercase tracking-[0.18em] text-muted-foreground">
+            Bord de fuite
+          </span>
+          <span className="font-mono text-[10px] uppercase tracking-[0.18em] text-primary">SX</span>
         </div>
       </aside>
 
       <div className="flex min-h-dvh items-center justify-center px-4 py-10 sm:px-8">
         <div className="hisser w-full max-w-[420px]">
-          {/* En-tête mobile compact : plan de voile statique, pas de WebGL. */}
+          {/* En-tête mobile compact : plan de voile coté, pas de WebGL. */}
           <div className="mb-8 flex items-center gap-4 lg:hidden">
-            <SailPlanLines className="h-16 w-14 text-primary" cotes={false} />
+            <PlanDeVoile className="h-20 w-16 text-foreground" cotes={false} />
             <div>
               <SeamtechLogo className="h-auto w-36" />
               <span className="sx-coord mt-2 block">Voilerie · archives techniques</span>
