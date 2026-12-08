@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react"
 import { PageHeader } from "@/components/decor/page-header"
+import { erreurLisible } from "@/lib/erreur-lisible"
 
 interface Tableau {
   taux_extraction_auto: {
@@ -123,7 +124,7 @@ export function QualiteApp() {
           </svg>
           <div className="min-w-0">
             <p className="sx-diag__code">Flux interrompu</p>
-            <p className="sx-diag__text mt-1">{erreur}</p>
+            <p className="sx-diag__text mt-1">{erreurLisible(erreur)}</p>
           </div>
         </div>
       </div>

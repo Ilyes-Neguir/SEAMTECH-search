@@ -31,6 +31,22 @@ export function AccesRefuse({
             <h1 className="sx-title text-[1.5rem]">{titre}</h1>
             <span className="sx-rule" aria-hidden="true" />
             <p className="mt-3 text-sm leading-relaxed text-muted-foreground">{message}</p>
+
+            {/* Sortie de l'impasse : on ne laisse personne sur un écran mur. */}
+            <div className="mt-5 flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-border pt-4">
+              <a
+                href="/recherche"
+                className="font-mono text-[10px] uppercase tracking-[0.14em] text-foreground underline-offset-4 hover:underline"
+              >
+                Retour à la recherche
+              </a>
+              <a
+                href="/login"
+                className="font-mono text-[10px] uppercase tracking-[0.14em] text-primary underline-offset-4 hover:underline"
+              >
+                Changer de compte
+              </a>
+            </div>
           </div>
         </div>
       </section>
