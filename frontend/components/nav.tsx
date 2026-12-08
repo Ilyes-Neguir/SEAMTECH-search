@@ -76,7 +76,7 @@ function Wordmark({ compact = false }: { compact?: boolean }) {
       </span>
       <span className="leading-none">
         <span className="titre-voile block text-[15px]">Seamtech</span>
-        <span className="mt-1 block font-mono text-[8.5px] uppercase tracking-[0.22em] text-muted-foreground">
+        <span className="mt-1 block font-mono text-[11px] uppercase tracking-[0.22em] text-muted-foreground">
           {compact ? 'search' : 'voilerie · archives'}
         </span>
       </span>
@@ -175,7 +175,7 @@ export function Nav() {
 
   const identite = session.authenticated && session.identifiant ? (
     <div
-      className="hidden items-center gap-2 rounded-sm border border-border px-2 py-1.5 text-[10px] text-muted-foreground lg:flex"
+      className="hidden items-center gap-2 rounded-sm border border-border px-2 py-1.5 text-[11px] text-muted-foreground lg:flex"
       data-testid="session-identite"
       title={`${session.identifiant} · ${roleLibelle(role)}`}
     >
@@ -199,7 +199,7 @@ export function Nav() {
         <Wordmark />
 
         <span className="ml-5 hidden min-w-0 items-baseline gap-2 border-l border-border pl-5 md:flex">
-          <span className="sx-coord shrink-0 text-[10px]">Seamtech · Atelier</span>
+          <span className="sx-coord shrink-0 text-[11px]">Seamtech · Atelier</span>
           <span className="truncate font-display text-[0.9375rem] uppercase tracking-[0.08em] text-foreground">
             / {sectionLibelle(chemin)}
           </span>
@@ -216,6 +216,12 @@ export function Nav() {
           >
             {(session.identifiant ?? '?').slice(0, 2).toUpperCase()}
           </span>
+          {/* Bureau : la déconnexion reste à portée (le tiroir ne la porte que sur mobile). */}
+          {session.authenticated ? (
+            <span className="hidden md:block">
+              <SignOutButton />
+            </span>
+          ) : null}
           <button
             ref={declencheur}
             type="button"
@@ -237,7 +243,7 @@ export function Nav() {
             <div key={groupe.code} className="flex items-stretch">
               {index > 0 ? <span className="mx-2 my-2.5 w-px shrink-0 bg-border" aria-hidden="true" /> : null}
               <span
-                className="sx-coord flex shrink-0 items-center px-1.5 text-[9.5px] opacity-80"
+                className="sx-coord flex shrink-0 items-center px-1.5 text-[11px]"
                 data-testid={`nav-groupe-${groupe.code}`}
               >
                 {groupe.libelle}

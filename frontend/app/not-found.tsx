@@ -15,7 +15,7 @@ export default function NotFound() {
       <div className="sx-panel sx-corners sx-rise relative w-full max-w-xl px-6 py-10">
         <div className="flex items-center justify-between">
           <CoordLabel>Planche hors catalogue</CoordLabel>
-          <span className="font-mono text-[10px] uppercase tracking-[0.18em] text-muted-foreground">Réf. 404</span>
+          <span className="font-mono text-[11px] uppercase tracking-[0.18em] text-muted-foreground">Réf. 404</span>
         </div>
 
         <SailPlanLines className="mx-auto mt-6 h-40 w-32 text-primary" />
@@ -33,9 +33,9 @@ export default function NotFound() {
         </Link>
 
         <div className="mt-8 flex items-center justify-between border-t border-border pt-3">
-          <span className="font-mono text-[10px] uppercase tracking-[0.18em] text-muted-foreground">Guindant</span>
-          <span className="font-mono text-[10px] uppercase tracking-[0.18em] text-muted-foreground">Chute</span>
-          <span className="font-mono text-[10px] uppercase tracking-[0.18em] text-primary">SX</span>
+          <span className="font-mono text-[11px] uppercase tracking-[0.18em] text-muted-foreground">Guindant</span>
+          <span className="font-mono text-[11px] uppercase tracking-[0.18em] text-muted-foreground">Chute</span>
+          <span className="font-mono text-[11px] uppercase tracking-[0.18em] text-primary">SX</span>
         </div>
       </div>
     </div>

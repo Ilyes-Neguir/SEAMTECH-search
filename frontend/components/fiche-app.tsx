@@ -75,7 +75,7 @@ function CategorieFiche({ detail }: { detail: FicheDetail }) {
       <dd className="mt-0.5 font-medium" data-testid="fiche-categorie">
         {LIBELLES_CATEGORIE[detail.categorie ?? ""] ?? detail.categorie ?? "—"}
         {detail.categorie_source && (
-          <span className="ml-1 text-[10px] font-normal text-muted-foreground">
+          <span className="ml-1 text-[11px] font-normal text-muted-foreground">
             ({LIBELLES_SOURCE_CATEGORIE[detail.categorie_source] ?? detail.categorie_source})
           </span>
         )}
@@ -216,7 +216,7 @@ export function FicheApp({ code }: { code: string }) {
               <span className="sx-rule" aria-hidden="true" />
               {detailAffiche && <p className="mt-2 text-sm text-muted-foreground">{detailAffiche.titre || "Sans titre"}</p>}
             </div>
-            {detailAffiche && <span className="rounded-sm border border-border px-2.5 py-1 font-mono text-[10px] uppercase tracking-wider">{detailAffiche.statut}</span>}
+            {detailAffiche && <span className="rounded-sm border border-border px-2.5 py-1 font-mono text-[11px] uppercase tracking-wider">{detailAffiche.statut}</span>}
           </div>
           {erreur && <p role="alert" className="mt-2 text-xs text-destructive">{erreur}</p>}
           {detailAffiche && (
@@ -233,7 +233,7 @@ export function FicheApp({ code }: { code: string }) {
         <section className="border-b border-border p-4">
           <div className="mb-2 flex items-center justify-between gap-2">
             <h2 className="text-sm font-semibold">Fichiers de la fiche</h2>
-            <span className="text-[10px] text-muted-foreground">{piecesAffichees?.pieces.length ?? 0} fichier(s)</span>
+            <span className="text-[11px] text-muted-foreground">{piecesAffichees?.pieces.length ?? 0} fichier(s)</span>
           </div>
           {piecesAffichees?.pieces.length ? (
             <ul className="space-y-1" data-testid="pieces-jointes">
@@ -243,8 +243,8 @@ export function FicheApp({ code }: { code: string }) {
                     <button type="button" onClick={() => setPieceActive(piece)} className="flex min-w-0 flex-1 items-center gap-2 text-left text-xs" data-testid={`piece-${piece.id}`}>
                       <FileText className="size-4 shrink-0 text-primary" />
                       <span className="min-w-0 flex-1 truncate font-medium" title={piece.name}>{piece.name}</span>
-                      <span className="shrink-0 text-[10px] text-muted-foreground">{tailleLisible(piece.size)}</span>
-                      {piece.is_primary_pdf && <span className="rounded-sm border border-primary/45 px-1.5 py-0.5 text-[9px] text-foreground">PDF source</span>}
+                      <span className="shrink-0 text-[11px] text-muted-foreground">{tailleLisible(piece.size)}</span>
+                      {piece.is_primary_pdf && <span className="rounded-sm border border-primary/45 px-1.5 py-0.5 text-[11px] text-foreground">PDF source</span>}
                     </button>
                     <PieceDownload piece={piece} codeFiche={code} className="rounded p-1 text-muted-foreground hover:text-foreground" />
                   </div>
@@ -267,7 +267,7 @@ export function FicheApp({ code }: { code: string }) {
                   )}
                 >
                   <p className="font-medium">{anomalie.message}</p>
-                  <p className="mt-0.5 font-mono text-[10px] text-muted-foreground">
+                  <p className="mt-0.5 font-mono text-[11px] text-muted-foreground">
                     {anomalie.code}
                     {anomalie.gravite ? ` · ${anomalie.gravite}` : ""}
                   </p>
@@ -289,10 +289,10 @@ export function FicheApp({ code }: { code: string }) {
                   <span className="truncate font-mono text-muted-foreground">{champ.champ}{champ.rang != null ? ` [${champ.rang}]` : ""}</span>
                   <span className="truncate" data-testid={`valeur-${champ.champ}`}>
                     {champ.valeur_normalisee ?? <span className="text-muted-foreground">—</span>}
-                    {champ.corrige && <span className="texte-corrige ml-1 text-[10px]">(corrigé par {champ.corrige_par})</span>}
+                    {champ.corrige && <span className="texte-corrige ml-1 text-[11px]">(corrigé par {champ.corrige_par})</span>}
                   </span>
                   <span className="flex items-center gap-1">
-                    <span className="max-w-32 truncate font-mono text-[10px] text-muted-foreground" title={`brute : ${champ.valeur_brute ?? "—"}`}>{champ.valeur_brute ?? "—"}</span>
+                    <span className="max-w-32 truncate font-mono text-[11px] text-muted-foreground" title={`brute : ${champ.valeur_brute ?? "—"}`}>{champ.valeur_brute ?? "—"}</span>
                     <PalierBadge palier={palierDeChamp(champ.confiance)} corrige={champ.corrige} />
                     {champ.zone && <button type="button" onClick={() => setZone({ page: champ.zone!.page, x0: champ.zone!.x0, y0: champ.zone!.y0, x1: champ.zone!.x1, y1: champ.zone!.y1 })} className="text-muted-foreground hover:text-foreground" aria-label={`Voir la zone de ${champ.champ}`}><FileText className="size-3.5" /></button>}
                   </span>
@@ -310,7 +310,7 @@ export function FicheApp({ code }: { code: string }) {
               {journal.map((ligne, i) => (
                 <li key={`${ligne.created_at}-${i}`} className="border-l-2 border-primary/40 pl-3 text-xs">
                   <p className="font-medium">{ligne.action}{ligne.etat_apres ? ` · ${ligne.etat_apres}` : ""}</p>
-                  <p className="text-[10px] text-muted-foreground">{new Date(ligne.created_at).toLocaleString("fr-FR")}{ligne.commentaire ? ` · ${ligne.commentaire}` : ""}</p>
+                  <p className="text-[11px] text-muted-foreground">{new Date(ligne.created_at).toLocaleString("fr-FR")}{ligne.commentaire ? ` · ${ligne.commentaire}` : ""}</p>
                 </li>
               ))}
             </ol>

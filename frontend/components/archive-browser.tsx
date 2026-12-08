@@ -119,7 +119,7 @@ export function ArchiveBrowser() {
         <section className={cn("min-h-[24rem] border-b border-border lg:border-b-0 lg:border-r", pieceActive && "hidden lg:block")} aria-label="Résultats du catalogue">
           <div className="flex items-center justify-between border-b border-border px-4 py-3">
             <h2 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Documents</h2>
-            <span className="text-[10px] text-muted-foreground">{reponse ? `${offset + 1}–${Math.min(offset + PAGE_SIZE, reponse.total)} sur ${reponse.total}` : ""}</span>
+            <span className="text-[11px] text-muted-foreground">{reponse ? `${offset + 1}–${Math.min(offset + PAGE_SIZE, reponse.total)} sur ${reponse.total}` : ""}</span>
           </div>
           <div className="max-h-[calc(100vh-16rem)] overflow-y-auto">
             {chargement && !reponse && <p className="p-6 text-center text-sm text-muted-foreground">Chargement du catalogue…</p>}
@@ -127,22 +127,22 @@ export function ArchiveBrowser() {
               <div className="sx-empty-planche" data-testid="archive-vide">
                 <SailPlanLines className="h-24 w-20 text-primary" cotes={false} />
                 <p className="text-sm text-muted-foreground">Aucun fichier ne correspond à ces filtres.</p>
-                <span className="sx-coord text-[10px]">Catalogue vide</span>
+                <span className="sx-coord text-[11px]">Catalogue vide</span>
               </div>
             )}
             <ul className="divide-y divide-border/60">
               {(reponse?.pieces ?? []).map((piece) => (
                 <li key={piece.id} className={cn("flex items-center gap-2 px-4 transition-colors hover:bg-accent/40", pieceActive?.id === piece.id && "bg-primary/10")}>
                   <button type="button" onClick={() => setPieceActive(piece)} className="flex min-w-0 flex-1 items-center gap-3 py-3 text-left" data-testid={`archive-piece-${piece.id}`}>
-                    <span className="flex size-9 shrink-0 items-center justify-center rounded border border-border bg-background text-[8px] font-bold tracking-tight text-primary">{piece.kind === "pdf" ? <FileText className="size-4" /> : <FileArchive className="size-4" />}</span>
+                    <span className="flex size-9 shrink-0 items-center justify-center rounded border border-border bg-background text-[11px] font-bold tracking-tight text-primary">{piece.kind === "pdf" ? <FileText className="size-4" /> : <FileArchive className="size-4" />}</span>
                     <span className="min-w-0 flex-1">
                       <span className="block truncate text-xs font-medium" title={piece.name}>{piece.name}</span>
-                      <span className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[10px] text-muted-foreground">
+                      <span className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] text-muted-foreground">
                         <span>{iconePiece(piece)}</span><span>{tailleLisible(piece.size)}</span>{piece.dossier && <span>· {piece.dossier}</span>}
                       </span>
                     </span>
                   </button>
-                  {piece.fiche_code && <Link href={`/fiches/${encodeURIComponent(piece.fiche_code)}`} className="shrink-0 rounded border border-border px-2 py-1 text-[10px] text-muted-foreground hover:border-primary hover:text-primary">Fiche {piece.fiche_code}</Link>}
+                  {piece.fiche_code && <Link href={`/fiches/${encodeURIComponent(piece.fiche_code)}`} className="shrink-0 rounded border border-border px-2 py-1 text-[11px] text-muted-foreground hover:border-primary hover:text-primary">Fiche {piece.fiche_code}</Link>}
                 </li>
               ))}
             </ul>
@@ -150,7 +150,7 @@ export function ArchiveBrowser() {
           {reponse && reponse.total > 0 ? (
             <footer className="flex items-center justify-between border-t border-border px-4 py-3">
               <button type="button" onClick={() => setOffset((value) => Math.max(0, value - PAGE_SIZE))} disabled={offset === 0 || chargement} className="inline-flex items-center gap-1 rounded border border-border px-2.5 py-1.5 text-xs disabled:opacity-40"><ChevronLeft className="size-3.5" /> Précédent</button>
-              <span className="text-[10px] text-muted-foreground">Page {Math.floor(offset / PAGE_SIZE) + 1}</span>
+              <span className="text-[11px] text-muted-foreground">Page {Math.floor(offset / PAGE_SIZE) + 1}</span>
               <button type="button" onClick={() => setOffset((value) => value + PAGE_SIZE)} disabled={!reponse?.has_more || chargement} className="inline-flex items-center gap-1 rounded border border-border px-2.5 py-1.5 text-xs disabled:opacity-40">Suivant <ChevronRight className="size-3.5" /></button>
             </footer>
           ) : null}
@@ -164,7 +164,7 @@ export function ArchiveBrowser() {
               <p className="max-w-xs text-sm text-muted-foreground">
                 Choisissez un document dans le catalogue pour l’ouvrir.
               </p>
-              <span className="sx-coord text-[10px]">Aperçu · planche 001</span>
+              <span className="sx-coord text-[11px]">Aperçu · planche 001</span>
             </div>
           )}
           {pieceActive && <button type="button" onClick={() => setPieceActive(null)} className="absolute left-4 top-2 z-20 rounded border border-border bg-background px-2 py-1 text-xs lg:hidden"><ChevronLeft className="mr-1 inline size-3.5" />Retour aux fichiers</button>}

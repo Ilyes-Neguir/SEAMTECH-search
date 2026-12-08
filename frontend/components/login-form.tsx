@@ -163,7 +163,7 @@ export function LoginForm({ signupEnabled = false }: { signupEnabled?: boolean }
 
         <div className="relative z-10 flex items-center justify-between px-10 pt-9">
           <CoordLabel>Guindant · Chute · Point d’écoute</CoordLabel>
-          <span className="font-mono text-[10px] uppercase tracking-[0.2em] text-muted-foreground">
+          <span className="font-mono text-[11px] uppercase tracking-[0.2em] text-muted-foreground">
             Plan n° 001 — voilerie
           </span>
         </div>
@@ -189,11 +189,11 @@ export function LoginForm({ signupEnabled = false }: { signupEnabled?: boolean }
         </div>
 
         <div className="relative z-10 flex items-center justify-between border-t border-border px-10 py-5">
-          <span className="font-mono text-[10px] uppercase tracking-[0.18em] text-muted-foreground">Chute</span>
-          <span className="font-mono text-[10px] uppercase tracking-[0.18em] text-muted-foreground">
+          <span className="font-mono text-[11px] uppercase tracking-[0.18em] text-muted-foreground">Chute</span>
+          <span className="font-mono text-[11px] uppercase tracking-[0.18em] text-muted-foreground">
             Bord de fuite
           </span>
-          <span className="font-mono text-[10px] uppercase tracking-[0.18em] text-primary">SX</span>
+          <span className="font-mono text-[11px] uppercase tracking-[0.18em] text-primary">SX</span>
         </div>
       </aside>
 
@@ -212,7 +212,7 @@ export function LoginForm({ signupEnabled = false }: { signupEnabled?: boolean }
             <SeamtechLogo className="h-auto w-40" />
             {/* Repère de plan, pas d'horloge : le libellé ne doit pas mentir quand
                 l'utilisateur est en quart de jour (le thème se règle en haut à droite). */}
-            <span className="sx-coord text-[10px]">Archive technique</span>
+            <span className="sx-coord text-[11px]">Archive technique</span>
           </div>
 
           <form
@@ -371,7 +371,7 @@ export function LoginForm({ signupEnabled = false }: { signupEnabled?: boolean }
             </Button>
           </form>
 
-          <p className="mt-5 text-center font-mono text-[10px] uppercase tracking-[0.18em] text-muted-foreground">
+          <p className="mt-5 text-center font-mono text-[11px] uppercase tracking-[0.18em] text-muted-foreground">
             Service interne de la voilerie
           </p>
         </div>

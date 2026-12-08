@@ -123,7 +123,7 @@ function BadgeLiaison({ statut }: { statut: string }) {
   return (
     <span
       className={cn(
-        "inline-block rounded px-1.5 py-0.5 text-[10px] font-semibold",
+        "inline-block rounded px-1.5 py-0.5 text-[11px] font-semibold",
         statut === "lie_automatique" && "bg-emerald-500/20 text-emerald-800 dark:text-emerald-200",
         statut === "lie_humain" && "bg-violet-500/20 text-violet-800 dark:text-violet-200",
         statut === "ambigu" && "badge-attention",
@@ -324,7 +324,7 @@ function AccessoiresAppInterne() {
                   <span className="mt-1 flex flex-wrap gap-1">
                     <BadgeLiaison statut={entree.statut_liaison} />
                     {entree.statut_plausibilite !== "plausible" && (
-                      <span className="inline-block badge-attention rounded px-1.5 py-0.5 text-[10px]">
+                      <span className="inline-block badge-attention rounded px-1.5 py-0.5 text-[11px]">
                         {entree.statut_plausibilite}
                       </span>
                     )}

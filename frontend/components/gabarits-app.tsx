@@ -197,7 +197,7 @@ export function GabaritsApp() {
               </ul>
               <details className="mt-2">
                 <summary className="cursor-pointer text-xs">Règles JSON</summary>
-                <pre className="mt-1 max-h-64 overflow-auto rounded bg-muted p-2 text-[10px]">{JSON.stringify(brouillonCourant.regles, null, 2)}</pre>
+                <pre className="mt-1 max-h-64 overflow-auto rounded bg-muted p-2 text-[11px]">{JSON.stringify(brouillonCourant.regles, null, 2)}</pre>
               </details>
               <button className="mt-3 rounded bg-green-600 px-3 py-1 text-xs text-white" onClick={publier} data-testid="btn-publier">
                 Publier comme nouvelle version (registre existant)

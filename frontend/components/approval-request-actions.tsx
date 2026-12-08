@@ -171,7 +171,7 @@ export function ApprovalRequestActions({ code }: { code: string }) {
               <p className="text-[11px] text-muted-foreground">Aucun champ extrait ne peut être proposé en modification.</p>
             ) : (
               <>
-                <label className="block text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
+                <label className="block text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
                   Champ à modifier
                   <select
                     value={cleSelectionnee}
@@ -190,7 +190,7 @@ export function ApprovalRequestActions({ code }: { code: string }) {
                     ))}
                   </select>
                 </label>
-                <label className="block text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
+                <label className="block text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
                   Valeur proposée
                   <input
                     value={valeurProposee}
@@ -199,7 +199,7 @@ export function ApprovalRequestActions({ code }: { code: string }) {
                     className="mt-1 w-full rounded border border-border bg-input px-2 py-1.5 text-xs normal-case tracking-normal text-foreground"
                   />
                 </label>
-                <label className="block text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
+                <label className="block text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
                   Motif de la modification
                   <textarea
                     value={motifModification}
@@ -229,7 +229,7 @@ export function ApprovalRequestActions({ code }: { code: string }) {
             <p className="text-[11px] leading-relaxed text-muted-foreground">
               La fiche sortira de la recherche et de la validation. Les fichiers sources de l’archive ne seront pas effacés.
             </p>
-            <label className="block text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
+            <label className="block text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
               Motif de la suppression
               <textarea
                 value={motifSuppression}

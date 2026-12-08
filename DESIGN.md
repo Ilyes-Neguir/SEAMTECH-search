@@ -9,29 +9,34 @@ L'univers est celui de la voilerie technique : toile de voile et fibres (Dyneema
 
 ## Palette
 
-### Quart de jour (clair)
-| Rôle | Couleur | Usage |
-|------|---------|-------|
-| Fond | `#f6f1e6` | Toile à voile chaude |
-| Carte | `#fffdf7` | Surfaces |
-| Encre | `#152730` | Texte principal |
-| Ambre | `#8f5c07` | Accent unique (fil d'insigne) |
-| Laiton | `#eae1cd` | Surfaces secondaires |
-| Alerte | `#b3261e` | Fanaux (danger) |
-| Succès | `#1e7a4c` | Validation |
-| Info | `#2e6f8e` | Information |
+Deux accents, rien de plus : le **vert lagon** (action, focus, état actif) et l'**ambre de signal** (fil d'insigne, liserés, chute de la voile). Aucun dégradé violet/bleu, aucun texte en dégradé, aucune lueur colorée : la profondeur vient d'ombres neutres, de filets nets et du mouvement.
 
-### Quart de nuit (sombre)
-| Rôle | Couleur | Usage |
-|------|---------|-------|
-| Fond | `#08111a` | Encre de mer profonde |
-| Carte | `#0d1b28` | Surfaces |
-| Texte | `#edf2ee` | Texte principal |
-| Ambre | `#f2a93b` | Accent unique (signal qui veille) |
-| Alerte | `#ff6b5e` | Fanaux |
-| Succès | `#4cc38a` | Validation |
+### Quart de jour
+| Rôle | Couleur |
+|------|---------|
+| Fond | `#edf5f3` |
+| Carte | `#fbfefd` |
+| Encre | `#0a2230` |
+| Primaire (lagon) | `#006b66` |
+| Signal (ambre) | `#c27300` (décor uniquement) |
+| Alerte / Succès | `#b3261e` / `#1e7a4c` |
 
-**Règle** : un seul accent (ambre). Pas de dégradé violet/bleu. Contrastes ≥ 4,5:1.
+### Quart de nuit
+| Rôle | Couleur |
+|------|---------|
+| Fond | `#050d16` |
+| Carte | `#0a1623` |
+| Texte | `#e9f4f3` |
+| Primaire (lagon) | `#2ee6cf` |
+| Signal (ambre) | `#ffb23e` |
+| Alerte / Succès | `#ff6b6b` / `#4cc38a` |
+
+**Règle** : contrastes ≥ 4,5:1, mesurés par `frontend/lib/contraste.test.ts` et axe-core. Ne jamais appliquer d'opacité à un texte.
+
+## Profondeur et mouvement (v1.1)
+- **Voile 3D** (login) : WebGL brut, perspective réelle, normales calculées, chemins de charge qui rayonnent du point d'écoute, impulsions d'énergie sur les coutures, pivot lissé au pointeur. Repli SVG si pas de WebGL, écran < 1024 px ou mouvement réduit.
+- **Aurore** de fond très lente, **courbes de niveau** en filigrane dans les en-têtes, entrée échelonnée des panneaux, règle de titre qui se trace, reflet sur le bouton principal.
+- Aucun effet sur les tableaux de données.
 
 ## Typographie
 - **Titres** : **Barlow Condensed** (lettrage de numéros de voile, condensé technique) — `@fontsource/barlow-condensed`, bundlé localement via npm
