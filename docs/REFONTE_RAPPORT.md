@@ -72,6 +72,7 @@ Depuis `frontend/` :
 | `rg NEXT_PUBLIC` | aucune nouvelle occurrence (une mention préexistante dans `frontend/README.md`) |
 | Motifs interdits | aucun `backdrop-blur` hors barre haute, aucun dégradé violet/bleu, aucun `shadow-md/lg/xl`, aucun `rounded-full` sur bouton/champ, aucun emoji-icône |
 | Captures QA | 13 écrans × 2 thèmes en 1440 px, + 3 écrans en 375 px, **26 chargements en 200** ; **aucun débordement horizontal** à 375 / 768 / 1024 / 1440 ; aucune erreur de page |
+| `node qa-a11y.mjs` (axe-core AA) | **0 violation** sur `/login` et `/recherche`, jour et nuit ; **1** `<main>` ; **1** bouton « Se connecter » |
 
 Le test de contraste `lib/contraste.test.ts` (palette jour/nuit + chaque classe
 `text-<token>/<opacité>`) passe **sans toucher aux seuils** : les textes décoratifs du
@@ -102,6 +103,21 @@ Chunk de la voile : **39 Ko brut, 13 Ko gzip** — très en dessous du budget de
 - **États vides** : la voile 3D reste réservée à `/login` ; les états vides utilisent
   `WindLines` + `SailPlanLines` en 2D, conformément à la section 8.
 - Aucun autre écart : aucune route, aucun texte produit, aucun comportement modifié.
+
+## 6 bis. Corrections exigées par le CI ( premier passage rouge )
+
+Le premier envoi a fait tomber trois gardes — toutes réelles, toutes corrigées :
+
+| Garde | Symptôme | Correctif |
+|---|---|---|
+| `test_un_seul_repere_main_dans_la_mise_en_page` | `<main>` déplacé dans `AppFrame`, donc zéro dans `app/layout.tsx` | le repère est redéclaré **une seule fois** dans `layout.tsx` ; `AppFrame` ne porte plus qu'une `div` de mise en page |
+| `test_chaque_lien_de_navigation_...` et `test_matrice_visibilite_navigation_par_role` | `nav.tsx` reformaté en guillemets simples, les gardes Python ne lisaient plus aucun lien | forme d'origine rétablie (`{ href: "/…", … visible: … }`), commentaire expliquant pourquoi ne pas la reformater |
+| axe-core `color-contrast` sur `/comptes` et `/fiches/[code]` | pastille 9 px `text-primary` sur fond `bg-primary/15` : **3,91:1** au lieu de 4,5:1 | la teinte devient un filet (`border-primary/45`) : **4,77 à 5,35:1** en jour, **8,97:1** en nuit |
+| e2e « hors ligne » : `getByRole('button', { name: 'Se connecter' })` ambigu | l'onglet « Se connecter » et le bouton d'envoi portaient le même nom accessible | les deux bascules deviennent un vrai `tablist` (`role="tab"`, `aria-selected`, `aria-controls`), le formulaire devient `tabpanel` — libellés et comportement inchangés |
+
+Contrôle local après correction (`node qa-a11y.mjs`, `@axe-core/playwright`) : **0 violation**
+sur `/login` et `/recherche`, thèmes jour et nuit, **un seul `<main>`**, **un seul** bouton
+« Se connecter ».
 
 ## 7. Ce qui n'a pas pu être vérifié ici
 

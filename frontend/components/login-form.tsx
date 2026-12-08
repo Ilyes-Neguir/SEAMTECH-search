@@ -212,15 +212,22 @@ export function LoginForm({ signupEnabled = false }: { signupEnabled?: boolean }
           </div>
 
           <form
+            id="panneau-connexion"
+            role="tabpanel"
             onSubmit={onSubmit}
             className="sx-panel sx-corners relative bg-card p-6 sm:p-10"
             aria-label={mode === 'signup' ? 'Création de compte SEAMTECH Search' : 'Connexion à SEAMTECH Search'}
           >
+            {/* Deux modes exclusifs : sémantique d'onglets, pas de boutons
+                homonymes du bouton d'envoi (« Se connecter » apparaîtrait deux
+                fois dans l'arbre d'accessibilité). */}
             {signupEnabled ? (
-              <div className="mb-6 flex gap-6 border-b border-border">
+              <div role="tablist" aria-label="Connexion ou création de compte" className="mb-6 flex gap-6 border-b border-border">
                 <button
                   type="button"
-                  aria-pressed={mode === 'login'}
+                  role="tab"
+                  aria-selected={mode === 'login'}
+                  aria-controls="panneau-connexion"
                   onClick={() => {
                     setMode('login')
                     setError(null)
@@ -236,7 +243,9 @@ export function LoginForm({ signupEnabled = false }: { signupEnabled?: boolean }
                 </button>
                 <button
                   type="button"
-                  aria-pressed={mode === 'signup'}
+                  role="tab"
+                  aria-selected={mode === 'signup'}
+                  aria-controls="panneau-connexion"
                   onClick={() => {
                     setMode('signup')
                     setError(null)

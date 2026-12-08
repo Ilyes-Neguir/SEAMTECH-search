@@ -92,30 +92,36 @@ export function Nav() {
   const panneau = useRef<HTMLDivElement>(null)
   const declencheur = useRef<HTMLButtonElement>(null)
 
+  // Forme des entrées volontairement littérale (href, libelle, icone, groupe,
+  // visible), une entrée par lien, sans alias ni table générée.
+  // Deux gardes Python lisent ce fichier par expression régulière
+  // (tests/test_lot6_coherence_ui.py) pour vérifier que chaque entrée pointe
+  // vers une page existante et que la matrice de visibilité par rôle n'a pas
+  // bougé. Reformater ces objets casse les gardes : ne pas changer la forme.
   const tousLesLiens: { href: string; libelle: string; icone: typeof Search; groupe: Groupe; visible: boolean }[] = [
-    { href: '/recherche', libelle: 'Recherche', icone: Search, groupe: 'explorer', visible: true },
-    { href: '/dossiers', libelle: 'Dossiers', icone: FolderOpen, groupe: 'explorer', visible: true },
-    { href: '/fichiers', libelle: 'Fichiers', icone: FolderSearch, groupe: 'explorer', visible: true },
-    { href: '/nouveau', libelle: 'Nouveau dossier', icone: FilePlus2, groupe: 'atelier', visible: peutDeposer(role) },
+    { href: "/recherche", libelle: 'Recherche', icone: Search, groupe: 'explorer', visible: true },
+    { href: "/dossiers", libelle: 'Dossiers', icone: FolderOpen, groupe: 'explorer', visible: true },
+    { href: "/fichiers", libelle: 'Fichiers', icone: FolderSearch, groupe: 'explorer', visible: true },
+    { href: "/nouveau", libelle: 'Nouveau dossier', icone: FilePlus2, groupe: 'atelier', visible: peutDeposer(role) },
     {
-      href: '/validation',
+      href: "/validation",
       libelle: 'Validation',
       icone: ClipboardCheck,
       groupe: 'atelier',
       visible: nominatif && estApprobateur(role),
     },
     {
-      href: '/extractions',
+      href: "/extractions",
       libelle: 'Extractions',
       icone: Sailboat,
       groupe: 'atelier',
       visible: nominatif && estApprobateur(role),
     },
-    { href: '/confiance', libelle: 'Confiance', icone: Gauge, groupe: 'atelier', visible: nominatif },
-    { href: '/approvals', libelle: 'Demandes', icone: ClipboardList, groupe: 'pilotage', visible: nominatif },
-    { href: '/qualite', libelle: 'Qualité', icone: BarChart3, groupe: 'pilotage', visible: true },
-    { href: '/gabarits', libelle: 'Gabarits', icone: Shapes, groupe: 'pilotage', visible: estAdmin(role) },
-    { href: '/comptes', libelle: 'Comptes', icone: Users, groupe: 'pilotage', visible: estAdmin(role) },
+    { href: "/confiance", libelle: 'Confiance', icone: Gauge, groupe: 'atelier', visible: nominatif },
+    { href: "/approvals", libelle: 'Demandes', icone: ClipboardList, groupe: 'pilotage', visible: nominatif },
+    { href: "/qualite", libelle: 'Qualité', icone: BarChart3, groupe: 'pilotage', visible: true },
+    { href: "/gabarits", libelle: 'Gabarits', icone: Shapes, groupe: 'pilotage', visible: estAdmin(role) },
+    { href: "/comptes", libelle: 'Comptes', icone: Users, groupe: 'pilotage', visible: estAdmin(role) },
   ]
   const liens = tousLesLiens.filter((lien) => lien.visible)
   const groupesVisibles = GROUPES.filter((g) => liens.some((l) => l.groupe === g.code))

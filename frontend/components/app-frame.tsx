@@ -16,13 +16,14 @@ export function AppFrame({ children }: { children: React.ReactNode }) {
       <RouteProgress />
       <Nav />
       {autonome ? null : <TopBar />}
-      <main
-        id="contenu"
-        tabIndex={-1}
-        className={autonome ? 'hisser' : 'hisser min-h-dvh pt-28 md:pl-[15rem] md:pt-14'}
-      >
+      {/*
+        Le repère <main> est déclaré une seule fois, dans app/layout.tsx :
+        un second ici serait rendu à l'intérieur du premier (règle
+        landmark-one-main). Ce conteneur ne porte que la mise en page.
+      */}
+      <div className={autonome ? 'hisser' : 'hisser min-h-dvh pt-28 md:pl-[15rem] md:pt-14'}>
         {children}
-      </main>
+      </div>
     </>
   )
 }

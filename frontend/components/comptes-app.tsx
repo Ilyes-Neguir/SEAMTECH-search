@@ -216,7 +216,7 @@ export function ComptesApp() {
                     <p className="flex flex-wrap items-center gap-2 text-sm font-semibold">
                       {compte.identifiant}
                       {!compte.actif && <span className="rounded bg-red-500/15 px-1.5 py-0.5 text-[9px] uppercase text-red-200">Désactivé</span>}
-                      {estSoi && <span className="rounded bg-primary/15 px-1.5 py-0.5 text-[9px] uppercase text-primary">Vous</span>}
+                      {estSoi && <span className="rounded-sm border border-primary/45 px-1.5 py-0.5 text-[9px] uppercase text-primary">Vous</span>}
                     </p>
                     <p className="mt-0.5 text-xs text-muted-foreground">{compte.nom || "Sans nom"} · Créé le {date(compte.cree_le)}</p>
                     <p className="mt-1 text-[10px] text-muted-foreground">

@@ -56,7 +56,9 @@ export default function RootLayout({
         >
           Aller au contenu principal
         </a>
-        <AppFrame>{children}</AppFrame>
+        <main id="contenu" tabIndex={-1}>
+          <AppFrame>{children}</AppFrame>
+        </main>
       </body>
     </html>
   )
