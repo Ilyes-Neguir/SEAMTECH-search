@@ -6,6 +6,7 @@
 import Link from "next/link"
 import { useCallback, useEffect, useState } from "react"
 import { authedFetch } from "@/lib/authed-fetch"
+import { PageHeader } from "@/components/decor/page-header"
 import type { FicheListe } from "@/lib/fiche"
 import { cn } from "@/lib/utils"
 
@@ -49,7 +50,7 @@ export function DossiersApp() {
 
   return (
     <div className="mx-auto max-w-5xl space-y-4 p-6" data-testid="dossiers-app">
-      <h1 className="text-lg font-bold">Dossiers</h1>
+      <PageHeader coord="Répertoire · dossiers" titre="Dossiers" />
       {erreur && <p className="text-sm text-destructive">{erreur}</p>}
       {reponse && (
         <>

@@ -8,6 +8,7 @@
 import { useCallback, useEffect, useRef, useState } from "react"
 import { FolderInput, RefreshCw, Upload, XCircle } from "lucide-react"
 import { AccesRefuse } from "@/components/acces-refuse"
+import { CoordLabel } from "@/components/decor/coord-label"
 import { authedFetch } from "@/lib/authed-fetch"
 import { peutDeposer } from "@/lib/roles"
 import { useSession } from "@/lib/use-session"
@@ -397,10 +398,12 @@ function NouveauAppInterne() {
   return (
     <div className="mx-auto max-w-3xl space-y-6 p-6" data-testid="nouveau-app">
       <div>
-        <h1 className="flex items-center gap-2 text-lg font-bold">
-          <FolderInput className="size-5" /> Déposer un dossier complet
+        <CoordLabel>Atelier · dépôt de dossier</CoordLabel>
+        <h1 className="sx-title mt-2 flex items-center gap-2">
+          <FolderInput className="size-5 shrink-0 text-primary" /> Déposer un dossier complet
         </h1>
-        <p className="mt-1 text-xs text-muted-foreground">
+        <span className="sx-rule" aria-hidden="true" />
+        <p className="mt-3 text-xs text-muted-foreground">
           Le dossier de fabrication (fiche PDF + croquis, plans, photos). La fiche est reconnue et extraite ; les autres
           fichiers sont rattachés comme pièces jointes (non analysés, RG12). Depuis le 2026-11-14, une fiche dont le score
           dépasse 90 % sans anomalie bloquante est <em>validée</em> à l'arrivée ; les autres arrivent en <em>a_valider</em>.
@@ -572,7 +575,7 @@ function NouveauAppInterne() {
               </span>
             </div>
             <div
-              className="h-2 overflow-hidden rounded-full bg-muted"
+              className="h-2 overflow-hidden rounded-sm bg-muted"
               role="progressbar"
               aria-label="Progression du téléversement"
               aria-valuemin={0}

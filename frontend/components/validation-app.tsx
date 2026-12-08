@@ -662,7 +662,7 @@ function ValidationAppInterne() {
       )}
       {aideRaccourcis && (
         <div role="dialog" aria-modal="true" aria-labelledby="aide-raccourcis-titre" className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4" data-testid="aide-raccourcis">
-          <section className="w-full max-w-md rounded-lg border border-border bg-background p-5 shadow-xl">
+          <section className="w-full max-w-md rounded border border-border bg-background p-5">
             <h2 id="aide-raccourcis-titre" className="text-lg font-semibold">Raccourcis de validation</h2>
             <ul className="mt-3 space-y-2 text-sm">
               <li><kbd>V</kbd> — valider (les anomalies demandent confirmation)</li>
@@ -770,7 +770,7 @@ function ValidationAppInterne() {
           {!codeActif && <p className="p-6 text-sm text-muted-foreground">Choisissez une fiche dans la file.</p>}
           {codeActif && (
             <>
-              <header className="sticky top-0 z-10 flex flex-wrap items-center gap-2 border-b border-border bg-background/95 p-3 backdrop-blur">
+              <header className="sticky top-0 z-10 flex flex-wrap items-center gap-2 border-b border-border bg-background p-3">
                 <h2 className="font-mono text-sm font-bold" data-testid="titre-fiche">
                   {codeActif}
                 </h2>

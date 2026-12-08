@@ -188,7 +188,7 @@ export function PieceDownload({
         <form
           id={idMotif}
           onSubmit={soumettre}
-          className="w-72 max-w-[80vw] rounded border border-border bg-card p-3 text-left shadow-xl"
+          className="w-72 max-w-[80vw] rounded border border-border bg-card p-3 text-left"
           data-testid={`piece-download-form-${piece.id}`}
         >
           <label htmlFor={`${idMotif}-champ`} className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">

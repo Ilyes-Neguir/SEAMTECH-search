@@ -7,6 +7,7 @@ import { ApprovalRequestActions } from "@/components/approval-request-actions"
 import { PalierBadge } from "@/components/palier-badge"
 import { PieceDownload } from "@/components/piece-download"
 import { VisionneusePiece, type ZoneASurligner } from "@/components/visionneuse-piece"
+import { CoordLabel } from "@/components/decor/coord-label"
 import { authedFetch } from "@/lib/authed-fetch"
 import { palierDeChamp, type ChampExtrait, type FicheDetail, type HistoriqueFiche, type PieceJointe, type PiecesDeFiche } from "@/lib/fiche"
 import { estApprobateur } from "@/lib/roles"
@@ -210,11 +211,12 @@ export function FicheApp({ code }: { code: string }) {
         <header className="border-b border-border p-4">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div>
-              <p className="text-[10px] uppercase tracking-[0.18em] text-muted-foreground">Détail de la fiche</p>
-              <h1 className="mt-1 font-mono text-lg font-bold" data-testid="fiche-code">{code}</h1>
-              {detailAffiche && <p className="mt-1 text-sm text-muted-foreground">{detailAffiche.titre || "Sans titre"}</p>}
+              <CoordLabel>Détail de la fiche</CoordLabel>
+              <h1 className="sx-title mt-2 font-mono text-2xl tracking-[0.04em]" data-testid="fiche-code">{code}</h1>
+              <span className="sx-rule" aria-hidden="true" />
+              {detailAffiche && <p className="mt-2 text-sm text-muted-foreground">{detailAffiche.titre || "Sans titre"}</p>}
             </div>
-            {detailAffiche && <span className="rounded-full border border-border px-2.5 py-1 text-[10px] uppercase tracking-wider">{detailAffiche.statut}</span>}
+            {detailAffiche && <span className="rounded-sm border border-border px-2.5 py-1 font-mono text-[10px] uppercase tracking-wider">{detailAffiche.statut}</span>}
           </div>
           {erreur && <p role="alert" className="mt-2 text-xs text-destructive">{erreur}</p>}
           {detailAffiche && (

@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react"
 import { authedFetch } from "@/lib/authed-fetch"
 import { estAdmin } from "@/lib/roles"
 import { useSession } from "@/lib/use-session"
+import { PageHeader } from "@/components/decor/page-header"
 
 interface Brouillon {
   id_brouillon?: number
@@ -134,10 +135,15 @@ export function GabaritsApp() {
 
   return (
     <div className="space-y-6 p-6" data-testid="gabarits-app">
-      <h1 className="text-xl font-bold">Gabarits — registre versionné + brouillons</h1>
-      <p className="text-xs text-muted-foreground">
-        K.2 : depuis PDF variante inconnue → brouillon (champs, zones page+rectangle, confiance). Opérateur ajuste, prévisualise via viewer, enregistre comme nouvelle version dans registre existant /gabarits/{"{code}"}/versions (pas registre parallèle). Garde-fou: brouillon NON validé ne sert jamais extraction.
-      </p>
+      <PageHeader
+        coord="Pilotage · formulaires"
+        titre="Gabarits — registre versionné + brouillons"
+        sousTitre={
+          <>
+            K.2 : depuis PDF variante inconnue → brouillon (champs, zones page+rectangle, confiance). Opérateur ajuste, prévisualise via viewer, enregistre comme nouvelle version dans registre existant /gabarits/{'{code}'}/versions (pas registre parallèle). Garde-fou: brouillon NON validé ne sert jamais extraction.
+          </>
+        }
+      />
 
       <section className="rounded border p-4">
         <h2 className="font-semibold">Registre gabarits (actifs)</h2>

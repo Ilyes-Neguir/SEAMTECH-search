@@ -1,6 +1,6 @@
 import type { Metadata, Viewport } from 'next'
 import './globals.css'
-import { Nav } from '@/components/nav'
+import { AppFrame } from '@/components/app-frame'
 
 // Note: this intentionally does NOT use next/font/google. That fetches font
 // files from fonts.googleapis.com at *build* time, which breaks Docker/CI
@@ -52,14 +52,11 @@ export default function RootLayout({
         */}
         <a
           href="#contenu"
-          className="sr-only focus:not-sr-only focus:absolute focus:left-2 focus:top-2 focus:z-50 focus:rounded focus:bg-background focus:px-3 focus:py-1.5 focus:text-xs focus:shadow"
+          className="sr-only focus:not-sr-only focus:absolute focus:left-2 focus:top-2 focus:z-50 focus:rounded-sm focus:border focus:border-border focus:bg-background focus:px-3 focus:py-1.5 focus:text-xs"
         >
           Aller au contenu principal
         </a>
-        <Nav />
-        <main id="contenu" className="hisser" tabIndex={-1}>
-          {children}
-        </main>
+        <AppFrame>{children}</AppFrame>
       </body>
     </html>
   )

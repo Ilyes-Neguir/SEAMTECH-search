@@ -169,7 +169,7 @@ export function AssistantPanneau() {
         <div className="mt-3 space-y-2" data-testid="assistant-resultat">
           <div className="flex items-center gap-2">
             <span
-              className={cn("rounded-full border px-2 py-0.5 text-[10px] uppercase tracking-wide", STYLE_ETAT[reponse.etat])}
+              className={cn("rounded-sm border px-2 py-0.5 text-[10px] uppercase tracking-wide", STYLE_ETAT[reponse.etat])}
               data-testid="assistant-etat"
             >
               {LIBELLE_ETAT[reponse.etat]}

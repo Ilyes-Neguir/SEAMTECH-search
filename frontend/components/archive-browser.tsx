@@ -4,6 +4,7 @@ import Link from "next/link"
 import { useCallback, useEffect, useState } from "react"
 import { ChevronLeft, ChevronRight, FileArchive, FileText, Search, X } from "lucide-react"
 import { VisionneusePiece } from "@/components/visionneuse-piece"
+import { PageHeader } from "@/components/decor/page-header"
 import { authedFetch } from "@/lib/authed-fetch"
 import type { PieceJointe, PiecesArchive } from "@/lib/fiche"
 import { cn } from "@/lib/utils"
@@ -74,14 +75,15 @@ export function ArchiveBrowser() {
 
   return (
     <div className="flex min-h-[calc(100vh-7rem)] flex-col" data-testid="archive-browser">
-      <header className="border-b border-border bg-card/30 px-4 py-4 sm:px-6">
+      <div className="border-b border-border bg-card/30 px-4 py-4 sm:px-6">
         <div className="mx-auto flex max-w-[1600px] flex-wrap items-end justify-between gap-4">
-          <div>
-            <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-primary">Consultation documentaire</p>
-            <h1 className="mt-1 text-xl font-semibold">Fichiers de l’archive</h1>
-            <p className="mt-1 max-w-2xl text-xs text-muted-foreground">Recherchez, prévisualisez et téléchargez les documents autorisés. Les emplacements de stockage restent masqués.</p>
-          </div>
-          <span className="rounded-full border border-border px-3 py-1 text-xs text-muted-foreground" data-testid="archive-count">
+          <PageHeader
+            className="mb-0"
+            coord="Consultation documentaire"
+            titre="Fichiers de l’archive"
+            sousTitre="Recherchez, prévisualisez et téléchargez les documents autorisés. Les emplacements de stockage restent masqués."
+          />
+          <span className="rounded-sm border border-border px-3 py-1 font-mono text-xs tabular-nums text-muted-foreground" data-testid="archive-count">
             {reponse ? `${reponse.total.toLocaleString("fr-FR")} fichier(s)` : chargement ? "Chargement…" : "Catalogue"}
           </span>
         </div>
@@ -109,7 +111,7 @@ export function ArchiveBrowser() {
             <X className="size-3.5" /> Effacer
           </button>
         </div>
-      </header>
+      </div>
 
       {erreur && <div role="alert" className="border-b border-destructive/40 bg-destructive/10 px-6 py-3 text-sm text-destructive">{erreur}</div>}
       <div className="mx-auto grid min-h-0 w-full max-w-[1600px] flex-1 grid-cols-1 lg:grid-cols-[minmax(20rem,0.8fr)_minmax(0,1.2fr)]">

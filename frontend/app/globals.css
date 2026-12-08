@@ -31,7 +31,6 @@
   --color-card: var(--card);
   --color-foreground: var(--foreground);
   --color-background: var(--background);
-
   --color-success: var(--success);
   --color-warning: var(--warning);
 
@@ -39,38 +38,35 @@
   --font-sans: "IBM Plex Sans", ui-sans-serif, system-ui, sans-serif;
   --font-mono: "IBM Plex Mono", ui-monospace, monospace;
 
-  --radius-sm: calc(var(--radius) * 0.6);
-  --radius-md: calc(var(--radius) * 0.8);
+  --radius-sm: calc(var(--radius) * 0.5);
+  --radius-md: calc(var(--radius) * 0.75);
   --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) * 1.4);
+  --radius-xl: calc(var(--radius) * 1.25);
 }
 
 /* ==========================================================================
-   LOT 8 — « L'atelier prend le large »
-   Deux quarts, une seule voilerie :
-   · Quart de jour  : toile à voile chaude, encre marine, laiton vieilli.
-   · Quart de nuit  : encre de mer profonde, ambre de signal qui veille.
-   L'ambre est l'accent de marque UNIQUE (fil d'insigne cousu sur la voile) ;
-   l'alerte passe à l'orange-rouge des fanaux. Contrastes ≥ 4,5:1 mesurés
-   (docs/PLAN_DIRECTEUR_V2_LOT8.md). Polices bundlées localement via npm
-   (@fontsource) : Barlow Condensed (titres), IBM Plex Sans (texte),
-   IBM Plex Mono (cotes) — aucun CDN, 100 % hors-ligne.
+   SEAMTECH — « L'ATELIER ET LE LARGE »
+   Deux quarts, une seule voilerie : toile chaude de jour, encre de mer de
+   nuit. L'ambre est l'accent unique (le fil d'insigne cousu sur la voile).
+   Les NOMS de jetons sont inchangés (les composants en dépendent) ; seules
+   les valeurs ont été recalées sur la nouvelle palette V2. Chaque couple
+   texte/fond est mesuré par lib/contraste.test.ts.
    ========================================================================== */
 
 :root {
   color-scheme: light;
   --background: #f6f1e6;
   --foreground: #152730;
-  --card: #fffdf7;
+  --card: #fbf8f0;
   --card-foreground: #152730;
-  --popover: #fffdf7;
+  --popover: #fbf8f0;
   --popover-foreground: #152730;
   --primary: #8f5c07;
-  --primary-foreground: #fffaf0;
+  --primary-foreground: #ffffff;
   --secondary: #eae1cd;
   --secondary-foreground: #26343a;
-  --muted: #ece4d3;
-  --muted-foreground: #5c665f;
+  --muted: #efe9da;
+  --muted-foreground: #4f616b;
   --accent: #eadfc6;
   --accent-foreground: #152730;
   --destructive: #b3261e;
@@ -83,143 +79,445 @@
   --corrige: #7c3aed;
   --corrige-texte: #6d28d9;
   --chart-2: #2e6f8e;
-  --border: rgba(21, 39, 48, 0.16);
-  --input: rgba(21, 39, 48, 0.22);
+  --border: rgba(21, 39, 48, 0.14);
+  --input: rgba(21, 39, 48, 0.24);
   --ring: #8f5c07;
-  --radius: 0.5rem;
+  --radius: 0.25rem;
 }
 
 .dark {
   color-scheme: dark;
   --background: #08111a;
-  --foreground: #edf2ee;
-  --card: #0d1b28;
-  --card-foreground: #edf2ee;
-  --popover: #0d1b28;
-  --popover-foreground: #edf2ee;
+  --foreground: #e8eef2;
+  --card: #0d1823;
+  --card-foreground: #e8eef2;
+  --popover: #122030;
+  --popover-foreground: #e8eef2;
   --primary: #f2a93b;
-  --primary-foreground: #241503;
-  --secondary: #12232f;
-  --secondary-foreground: #edf2ee;
-  --muted: #0f1f2b;
-  --muted-foreground: #9db2ab;
-  --accent: #16303f;
-  --accent-foreground: #edf2ee;
-  --destructive: #ff6b5e;
-  --success: #4cc38a;
+  --primary-foreground: #1a1204;
+  --secondary: #122030;
+  --secondary-foreground: #e8eef2;
+  --muted: #0a141e;
+  --muted-foreground: #7c8b97;
+  --accent: #122030;
+  --accent-foreground: #e8eef2;
+  --destructive: #e5604d;
+  --success: #5fb38a;
   --success-texte: #4cc38a;
-  --warning: #ff7a45;
+  --warning: #e0803a;
   --warning-texte: #ffa07a;
   --info: #3d8fa8;
   --info-texte: #93c5fd;
   --corrige: #8b5cf6;
   --corrige-texte: #c4b5fd;
   --chart-2: #3d8fa8;
-  --border: rgba(237, 242, 238, 0.13);
-  --input: rgba(237, 242, 238, 0.18);
+  --border: rgba(214, 226, 236, 0.1);
+  --input: rgba(214, 226, 236, 0.18);
   --ring: #f2a93b;
-  --radius: 0.5rem;
+  --radius: 0.25rem;
 }
 
-/* --- Gestes d'atelier ---------------------------------------------------- */
+/* Jetons V2 supplémentaires. Bloc distinct pour ne pas troubler la lecture
+   stricte des palettes par lib/contraste.test.ts (qui lit le PREMIER :root
+   et le PREMIER .dark). Aucune couleur de texte n'y est déclarée. */
+html {
+  --sx-rail: 15rem;
+  --sx-topbar: 3.5rem;
+  --sx-border-strong: rgba(21, 39, 48, 0.24);
+  --sx-grid-line: rgba(21, 39, 48, 0.055);
+  --sx-shadow-raised: 0 0 0 1px var(--sx-border-strong), 0 12px 32px -12px rgba(0, 0, 0, 0.28);
+  --sx-ease: cubic-bezier(0.2, 0, 0, 1);
+  --sx-t-hover: 120ms;
+  --sx-t-panel: 200ms;
+  --sx-t-page: 320ms;
+}
 
-/* Couture double aiguille : deux rangs de points, comme le zigzag des laizes.
-   S'utilise en séparateur horizontal (élément bloc aria-hidden). */
-@utility couture {
-  display: block;
-  height: 8px;
-  background-image:
-    repeating-linear-gradient(
+html.dark {
+  --sx-border-strong: rgba(214, 226, 236, 0.18);
+  --sx-grid-line: rgba(214, 226, 236, 0.06);
+  --sx-shadow-raised: 0 0 0 1px var(--sx-border-strong), 0 12px 32px -12px rgba(0, 0, 0, 0.6);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+    scrollbar-width: thin;
+    scrollbar-color: color-mix(in srgb, var(--primary) 45%, transparent) transparent;
+  }
+
+  html {
+    -webkit-text-size-adjust: 100%;
+  }
+
+  body {
+    @apply bg-background text-foreground;
+    font-family: var(--font-sans);
+    font-size: 0.9375rem;
+    line-height: 1.55;
+    font-feature-settings: 'cv02', 'cv03', 'cv04', 'cv11';
+  }
+
+  /* Filet de trame : la grille de dessin d'atelier, très pâle, qui s'efface
+     vers le contenu. Purement décorative, jamais au-dessus du texte. */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background-image:
+      linear-gradient(to right, var(--sx-grid-line) 1px, transparent 1px),
+      linear-gradient(to bottom, var(--sx-grid-line) 1px, transparent 1px);
+    background-size: 48px 48px;
+    -webkit-mask-image: radial-gradient(ellipse 120% 90% at 50% 0%, #000 0%, transparent 78%);
+    mask-image: radial-gradient(ellipse 120% 90% at 50% 0%, #000 0%, transparent 78%);
+  }
+
+  ::selection {
+    background: color-mix(in srgb, var(--primary) 32%, transparent);
+  }
+
+  mark,
+  .snippet em {
+    background: color-mix(in srgb, var(--primary) 26%, transparent);
+    color: var(--foreground);
+    font-style: normal;
+    border-radius: 2px;
+    padding: 0 2px;
+  }
+
+  a,
+  button,
+  input,
+  select,
+  textarea,
+  [tabindex] {
+    transition-property: color, background-color, border-color, box-shadow, opacity;
+    transition-duration: var(--sx-t-hover);
+    transition-timing-function: var(--sx-ease);
+  }
+
+  :where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
+
+  input::placeholder,
+  textarea::placeholder {
+    color: var(--muted-foreground);
+    opacity: 1;
+  }
+
+  /* Le volet d'une liste native est peint par l'OS : on lui transmet les DEUX
+     couleurs (fond + encre) pour qu'il reste lisible en thème nuit. */
+  select option,
+  select optgroup {
+    background-color: var(--popover);
+    color: var(--popover-foreground);
+  }
+
+  input[type="checkbox"],
+  input[type="radio"] {
+    accent-color: var(--primary);
+  }
+
+  /* Surgissements (menus, listes, filtres) : surface surélevée et texte
+     primaire, jamais du blanc sur du blanc. */
+  [role='listbox'],
+  [role='menu'],
+  [data-slot='popover-content'],
+  [data-slot='dropdown-menu-content'],
+  [data-slot='select-content'] {
+    background-color: var(--popover);
+    color: var(--popover-foreground);
+    border: 1px solid var(--sx-border-strong);
+    border-radius: 4px;
+    box-shadow: var(--sx-shadow-raised);
+    max-height: min(24rem, 70vh);
+    overflow-y: auto;
+  }
+
+  /* Données : colonnes chiffrées alignées, encre mono tabulaire. */
+  table {
+    border-collapse: collapse;
+  }
+
+  thead th {
+    font-family: var(--font-mono);
+    font-size: 0.6875rem;
+    font-weight: 500;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--muted-foreground);
+  }
+
+  tbody td {
+    border-top: 1px solid var(--border);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.001ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.001ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}
+
+@layer components {
+  /* Panneau d'atelier : une seule épaisseur, filet fin, rayon technique. */
+  .sx-panel {
+    background-color: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+  }
+
+  /* Marques de coupe aux quatre coins — le geste signature, en CSS pur. */
+  .sx-corners {
+    position: relative;
+  }
+  .sx-corners::before {
+    content: '';
+    position: absolute;
+    inset: -1px;
+    pointer-events: none;
+    background-image:
+      linear-gradient(var(--sx-corner-ink) 0 0),
+      linear-gradient(var(--sx-corner-ink) 0 0),
+      linear-gradient(var(--sx-corner-ink) 0 0),
+      linear-gradient(var(--sx-corner-ink) 0 0),
+      linear-gradient(var(--sx-corner-ink) 0 0),
+      linear-gradient(var(--sx-corner-ink) 0 0),
+      linear-gradient(var(--sx-corner-ink) 0 0),
+      linear-gradient(var(--sx-corner-ink) 0 0);
+    background-repeat: no-repeat;
+    background-size: 9px 1px, 1px 9px, 9px 1px, 1px 9px, 9px 1px, 1px 9px, 9px 1px, 1px 9px;
+    background-position:
+      left top,
+      left top,
+      right top,
+      right top,
+      left bottom,
+      left bottom,
+      right bottom,
+      right bottom;
+    opacity: 0.75;
+  }
+  .sx-corners {
+    --sx-corner-ink: color-mix(in srgb, var(--foreground) 38%, transparent);
+  }
+  .sx-corners--amber {
+    --sx-corner-ink: var(--primary);
+  }
+
+  /* Lettrage de numéro de voile. */
+  .sx-title {
+    font-family: var(--font-display);
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    line-height: 1.02;
+    font-size: clamp(1.65rem, 1.2rem + 1.1vw, 2rem);
+    color: var(--foreground);
+  }
+
+  .sx-section-title {
+    font-family: var(--font-display);
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    line-height: 1.1;
+    font-size: 1.25rem;
+    color: var(--foreground);
+  }
+
+  /* Le trait d'ambre sous le titre, 40 px, 2 px. */
+  .sx-rule {
+    display: block;
+    inline-size: 40px;
+    block-size: 2px;
+    background-color: var(--primary);
+    margin-top: 0.75rem;
+  }
+
+  /* Étiquette de cotation (GUINDANT, CHUTE, …). */
+  .sx-coord {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--muted-foreground);
+    line-height: 1;
+  }
+
+  .sx-mono {
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+    letter-spacing: 0.01em;
+  }
+
+  .sx-label {
+    font-family: var(--font-sans);
+    font-weight: 500;
+    font-size: 0.75rem;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--muted-foreground);
+  }
+
+  /* Barre de progression de route : un fil d'ambre en haut de fenêtre. */
+  .sx-route-progress {
+    position: fixed;
+    inset-inline: 0;
+    top: 0;
+    height: 2px;
+    z-index: 90;
+    background: linear-gradient(to right, transparent, var(--primary) 30%, var(--primary) 70%, transparent);
+    animation: sx-route 1.1s var(--sx-ease) infinite;
+    transform-origin: left center;
+  }
+
+  .sx-skeleton {
+    position: relative;
+    overflow: hidden;
+    background-color: color-mix(in srgb, var(--foreground) 7%, transparent);
+    border-radius: 2px;
+  }
+  .sx-skeleton::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(
       90deg,
-      color-mix(in oklab, var(--primary) 55%, transparent) 0 8px,
-      transparent 8px 15px
-    ),
-    repeating-linear-gradient(
-      90deg,
-      color-mix(in oklab, var(--primary) 38%, transparent) 0 8px,
-      transparent 8px 15px
+      transparent,
+      color-mix(in srgb, var(--foreground) 8%, transparent),
+      transparent
     );
-  background-size: 100% 2px, 100% 2px;
-  background-position: 0 1px, 4px 5px;
-  background-repeat: repeat-x;
+    transform: translateX(-100%);
+    animation: sx-shimmer 1.6s var(--sx-ease) infinite;
+  }
 }
 
-/* La même couture, verticale (séparateur de groupes dans la navigation). */
-@utility couture-verticale {
-  display: block;
-  width: 8px;
-  align-self: stretch;
-  background-image:
-    repeating-linear-gradient(
+@layer utilities {
+  /* Couture double aiguille (héritage Lot 8, conservé). */
+  .couture {
+    display: block;
+    height: 8px;
+    background-image:
+      repeating-linear-gradient(
+        90deg,
+        color-mix(in srgb, var(--primary) 55%, transparent) 0 8px,
+        transparent 8px 15px
+      ),
+      repeating-linear-gradient(
+        90deg,
+        color-mix(in srgb, var(--primary) 38%, transparent) 0 8px,
+        transparent 8px 15px
+      );
+    background-size: 100% 2px, 100% 2px;
+    background-position: 0 1px, 4px 5px;
+    background-repeat: repeat-x;
+  }
+
+  .couture-verticale {
+    display: block;
+    width: 8px;
+    align-self: stretch;
+    background-image: repeating-linear-gradient(
       0deg,
-      color-mix(in oklab, var(--foreground) 28%, transparent) 0 6px,
+      color-mix(in srgb, var(--foreground) 28%, transparent) 0 6px,
       transparent 6px 12px
     );
-  background-size: 2px 100%;
-  background-position: 3px 0;
-  background-repeat: repeat-y;
+    background-size: 2px 100%;
+    background-position: 3px 0;
+    background-repeat: repeat-y;
+  }
+
+  .titre-voile {
+    font-family: var(--font-display);
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    font-weight: 600;
+  }
+
+  .badge-attention {
+    background-color: color-mix(in srgb, var(--warning) 14%, transparent);
+    color: var(--warning-texte);
+    border: 1px solid color-mix(in srgb, var(--warning) 35%, transparent);
+  }
+
+  .texte-attention {
+    color: var(--warning-texte);
+  }
+
+  .texte-corrige {
+    color: var(--corrige-texte);
+  }
+
+  .badge-succes {
+    background-color: color-mix(in srgb, var(--success) 13%, transparent);
+    color: var(--success-texte);
+    border: 1px solid color-mix(in srgb, var(--success) 32%, transparent);
+  }
+
+  .badge-danger {
+    background-color: color-mix(in srgb, var(--destructive) 11%, transparent);
+    color: var(--destructive);
+    border: 1px solid color-mix(in srgb, var(--destructive) 32%, transparent);
+  }
+
+  .badge-info {
+    background-color: color-mix(in srgb, var(--info) 13%, transparent);
+    color: var(--info-texte);
+    border: 1px solid color-mix(in srgb, var(--info) 32%, transparent);
+  }
+
+  .badge-corrige {
+    background-color: color-mix(in srgb, var(--corrige) 13%, transparent);
+    color: var(--corrige-texte);
+    border: 1px solid color-mix(in srgb, var(--corrige) 32%, transparent);
+  }
+
+  .hisser {
+    animation: hisser var(--sx-t-page) var(--sx-ease) backwards;
+  }
+
+  .rose-lente {
+    animation: rose-lente 240s linear infinite;
+  }
+
+  .vague-derive {
+    animation: derive 18s linear infinite;
+  }
+
+  /* Lignes de vent : tirets qui glissent (en-têtes, séparateurs, chargements). */
+  .sx-wind path {
+    stroke-dasharray: 4 9;
+    animation: sx-wind 26s linear infinite;
+  }
+
+  .sx-wind path:nth-child(2) {
+    animation-duration: 34s;
+    animation-direction: reverse;
+  }
+
+  .sx-hairline {
+    border-color: var(--border);
+  }
+
+  .sx-scroll-x {
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+  }
 }
 
-/* Lettres d'insigne : Barlow Condensed, capitales espacées comme peintes
-   sur la grand-voile (lettrage de numéros de voile). */
-@utility titre-voile {
-  font-family: var(--font-display);
-  text-transform: uppercase;
-  letter-spacing: 0.12em;
-  font-weight: 600;
-}
-
-/* Badge « attention » : orange-rouge des fanaux, lisible dans les deux quarts
-   (--warning-texte est calé ≥ 4,5:1 sur ce fond teinté). */
-@utility badge-attention {
-  background-color: color-mix(in oklab, var(--warning) 14%, transparent);
-  color: var(--warning-texte);
-  border: 1px solid color-mix(in oklab, var(--warning) 35%, transparent);
-}
-
-/* Texte « attention » nu (sans fond) : même encre calée ≥ 4,5:1. */
-@utility texte-attention {
-  color: var(--warning-texte);
-}
-
-/* Texte « corrigé » nu : même encre de retouche que le badge. */
-@utility texte-corrige {
-  color: var(--corrige-texte);
-}
-
-/* Badge « succès » : le vert de la mer calme, encre sombre au jour. */
-@utility badge-succes {
-  background-color: color-mix(in oklab, var(--success) 13%, transparent);
-  color: var(--success-texte);
-  border: 1px solid color-mix(in oklab, var(--success) 32%, transparent);
-}
-
-/* Badge « danger » : l'encre destructive sur sa teinte, AA dans les 2 quarts. */
-@utility badge-danger {
-  background-color: color-mix(in oklab, var(--destructive) 11%, transparent);
-  color: var(--destructive);
-  border: 1px solid color-mix(in oklab, var(--destructive) 32%, transparent);
-}
-
-/* Badge « info » : bleu de carte marine (remplace l'ancien cyan hérité). */
-@utility badge-info {
-  background-color: color-mix(in oklab, var(--info) 13%, transparent);
-  color: var(--info-texte);
-  border: 1px solid color-mix(in oklab, var(--info) 32%, transparent);
-}
-
-/* Badge « corrigé » : la main de l'approbateur, violet d'encre de retouche. */
-@utility badge-corrige {
-  background-color: color-mix(in oklab, var(--corrige) 13%, transparent);
-  color: var(--corrige-texte);
-  border: 1px solid color-mix(in oklab, var(--corrige) 32%, transparent);
-}
-
-/* Hissage : le contenu monte comme une voile qu'on hisse — bref et franc. */
 @keyframes hisser {
   from {
     opacity: 0;
-    transform: translateY(10px);
+    transform: translateY(8px);
   }
   to {
     opacity: 1;
@@ -227,93 +525,52 @@
   }
 }
 
-@utility hisser {
-  /* `backwards` seulement : après le hissage, aucun transform résiduel —
-     les éléments `fixed` des écrans gardent la fenêtre pour repère. */
-  animation: hisser 0.55s cubic-bezier(0.22, 0.8, 0.24, 1) backwards;
-}
-
-/* La rose des vents cherche son nord, très lentement. */
 @keyframes rose-lente {
   to {
     transform: rotate(360deg);
   }
 }
 
-@utility rose-lente {
-  animation: rose-lente 240s linear infinite;
-}
-
-/* Dérive des vagues d'horizon (SVG doublé, translation continue). */
 @keyframes derive {
   to {
     transform: translateX(-50%);
   }
 }
 
-@utility vague-derive {
-  animation: derive 18s linear infinite;
+@keyframes sx-wind {
+  to {
+    stroke-dashoffset: -260;
+  }
+}
+
+@keyframes sx-shimmer {
+  to {
+    transform: translateX(100%);
+  }
+}
+
+@keyframes sx-route {
+  0% {
+    transform: scaleX(0);
+    opacity: 1;
+  }
+  60% {
+    transform: scaleX(0.75);
+    opacity: 1;
+  }
+  100% {
+    transform: scaleX(1);
+    opacity: 0;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .hisser,
   .rose-lente,
-  .vague-derive {
+  .vague-derive,
+  .sx-wind path,
+  .sx-route-progress,
+  .sx-skeleton::after {
     animation: none !important;
-  }
-}
-
-@layer base {
-  * {
-    @apply border-border outline-ring/50;
-    scrollbar-width: thin;
-    scrollbar-color: color-mix(in oklab, var(--primary) 45%, transparent) transparent;
-  }
-  body {
-    @apply bg-background text-foreground;
-    font-feature-settings: 'cv02', 'cv03', 'cv04', 'cv11';
-    /* Laizes de la toile : filets horizontaux presque invisibles, la trame
-       du tissu à voile sous chaque écran. */
-    background-image: repeating-linear-gradient(
-      0deg,
-      transparent 0 76px,
-      color-mix(in oklab, var(--foreground) 3.2%, transparent) 76px 77px
-    );
-  }
-  ::selection {
-    background: color-mix(in oklab, var(--primary) 32%, transparent);
-  }
-  /* highlighted search snippets returned by the backend (<mark> / <em>) —
-     surlignés au fil d'insigne ambre. */
-  mark,
-  .snippet em {
-    background: color-mix(in oklab, var(--primary) 30%, transparent);
-    color: var(--foreground);
-    font-style: normal;
-    border-radius: 2px;
-    padding: 0 2px;
-  }
-
-  /* -------------------------------------------------------------------
-     Contrôles natifs : listes déroulantes et cases à cocher.
-     -------------------------------------------------------------------
-     Le volet d'une liste déroulante ouverte n'est PAS peint par la page :
-     c'est Windows qui le dessine. Windows suit le thème du SYSTÈME, pas la
-     classe ``.dark`` — en thème nuit le volet reste blanc pendant que les
-     options héritent de l'encre claire du thème. Résultat : du blanc sur du
-     blanc, le filtre est illisible (constaté au poste, 2026-11-05). La
-     palette ne peut rien y faire : elle n'atteint pas ce volet. La seule
-     parade est d'écrire les DEUX couleurs sur ``option``, que le navigateur
-     transmet alors au volet natif. Les cases natives, elles, suivent
-     ``accent-color`` — que la palette ne couvrait pas davantage.
-     ------------------------------------------------------------------- */
-  select option,
-  select optgroup {
-    background-color: var(--popover);
-    color: var(--popover-foreground);
-  }
-  input[type="checkbox"],
-  input[type="radio"] {
-    accent-color: var(--primary);
   }
 }

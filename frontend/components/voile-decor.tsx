@@ -28,19 +28,22 @@ varying float vPlis;
 void main() {
   vUv = aUv;
   vec3 p = vec3(aPos, 0.0);
-  // Ondulation au vent : deux ondes croisées, amplitude croissante vers la chute.
-  float amp = mix(0.06, 0.34, aUv.x);
-  float onde = sin(aUv.x * 7.0 + uTemps * 1.15) * 0.6
-             + sin(aUv.y * 5.0 - uTemps * 0.8) * 0.4;
+  // Le guindant reste amarré au mât : l'amplitude ne s'ouvre que vers la chute.
+  float leech = smoothstep(0.0, 1.0, aUv.x);
+  float amp = mix(0.015, 0.26, leech);
+  float onde = sin(aUv.x * 6.2 + uTemps * 0.95) * 0.65
+             + sin(aUv.y * 4.4 - uTemps * 0.70) * 0.35;
   p.z += onde * amp;
-  // Plis verticaux (lattes) : crêtes douces.
-  p.z += sin(aUv.x * 22.0 + uTemps * 0.5) * 0.018 * aUv.x;
-  // Réaction souris : la voile s'ouvre doucement vers le pointeur.
+  // Creux (camber) : ventre parabolique au milieu de la corde, plus profond
+  // vers le bord de fuite inférieur.
+  p.z += sin(3.14159 * clamp(aUv.x, 0.0, 1.0)) * 0.16 * (1.0 - aUv.y * 0.30);
+  // Coutures de laizes : plis fins et réguliers.
+  p.z += sin(aUv.x * 19.0 + uTemps * 0.35) * 0.012 * leech;
+  // Coup de vent : la voile s'ouvre doucement vers le pointeur.
   float d = distance(aUv, uSouris);
-  p.z += smoothstep(0.55, 0.0, d) * uForce * 0.22;
-  p.xy += (aUv - uSouris) * smoothstep(0.55, 0.0, d) * uForce * 0.05;
-  vPlis = onde * amp;
-  gl_Position = vec4(p.xy * vec2(1.55, 1.9) + vec2(-0.12, -0.05), 0.0, 1.0);
+  p.z += smoothstep(0.50, 0.0, d) * uForce * 0.14;
+  vPlis = p.z;
+  gl_Position = vec4(p.xy * vec2(1.50, 1.85) + vec2(-0.10, -0.44), 0.0, 1.0);
 }
 `
 
@@ -51,18 +54,27 @@ uniform float uTemps;
 varying vec2 vUv;
 varying float vPlis;
 void main() {
-  // Tissage : trame fine croisée, très subtile.
-  float trame = sin(vUv.x * 260.0) * sin(vUv.y * 260.0) * 0.035;
-  // Laizes : bandes verticales (panneaux de toile cousus).
-  float laize = step(0.985, fract(vUv.x * 5.0)) * 0.10;
-  // Ombre des plis : le creux assombrit, la crête éclaircit.
-  float lumiere = 0.82 + vPlis * 0.9;
-  vec3 col = uCouleur * lumiere + trame - laize;
-  // Bordure fine (guindant/chute) : fondu vers le fond en bordure.
-  float bord = smoothstep(0.0, 0.04, vUv.x) * smoothstep(1.0, 0.96, vUv.x)
-             * smoothstep(0.0, 0.03, vUv.y) * smoothstep(1.0, 0.97, vUv.y);
-  // Alpha prémultiplié : le canvas est transparent, la voile se fond dans
-  // le dégradé du panneau derrière (pas de rectangle plat).
+  // Toile à voile : deux trames croisées très fines, presque invisibles.
+  float trame = sin(vUv.x * 230.0) * sin(vUv.y * 230.0) * 0.020;
+  float fils  = sin((vUv.x + vUv.y) * 760.0) * 0.008;
+  // Laizes cousues : quatre coutures courbes, un peu plus sombres.
+  float f = fract(vUv.x * 4.0);
+  float couture = smoothstep(0.022, 0.0, min(f, 1.0 - f));
+  // Lumière simple venue du haut-gauche, normales déduites des plis.
+  vec3 normale = normalize(vec3(-vPlis * 5.0, 0.55, 1.0));
+  float lumiere = clamp(dot(normale, normalize(vec3(-0.55, 0.75, 0.72))), 0.0, 1.0);
+  float ton = 0.46 + 0.54 * lumiere;
+  // Toile écrue : #E9E4D6.
+  vec3 toile = vec3(0.914, 0.894, 0.839);
+  vec3 col = toile * ton + trame + fils - couture * 0.10;
+  // Fil d'insigne ambre cousu le long de la chute.
+  float chute = smoothstep(0.962, 0.982, vUv.x);
+  float point = step(0.45, fract(vUv.y * 46.0)) * step(vUv.x, 0.985);
+  col = mix(col, uCouleur, chute * 0.75);
+  col += uCouleur * point * chute * 0.25;
+  // Fondu des bords : la voile se détache du fond sans rectangle plat.
+  float bord = smoothstep(0.0, 0.035, vUv.x) * smoothstep(1.0, 0.985, vUv.x)
+             * smoothstep(0.0, 0.03, vUv.y) * smoothstep(1.0, 0.98, vUv.y);
   gl_FragColor = vec4(col * bord, bord);
 }
 `

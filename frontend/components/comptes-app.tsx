@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react"
 import { RefreshCw, ShieldCheck, UserPlus, Users } from "lucide-react"
 import { AccesRefuse } from "@/components/acces-refuse"
+import { CoordLabel } from "@/components/decor/coord-label"
 import { authedFetch } from "@/lib/authed-fetch"
 import {
   estAdmin,
@@ -148,11 +149,12 @@ export function ComptesApp() {
     <div className="mx-auto min-h-[calc(100vh-3.5rem)] w-full max-w-6xl p-4 sm:p-6" data-testid="comptes-app">
       <header className="flex flex-wrap items-start justify-between gap-4 border-b border-border pb-4">
         <div>
-          <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-primary">Administration technique</p>
-          <h1 className="mt-1 flex items-center gap-2 text-xl font-semibold">
-            <Users className="size-5 text-primary" aria-hidden /> Comptes et rôles
+          <CoordLabel>Administration technique</CoordLabel>
+          <h1 className="sx-title mt-2 flex items-center gap-2">
+            <Users className="size-5 shrink-0 text-primary" aria-hidden /> Comptes et rôles
           </h1>
-          <p className="mt-1 max-w-3xl text-xs leading-relaxed text-muted-foreground">
+          <span className="sx-rule" aria-hidden="true" />
+          <p className="mt-3 max-w-3xl text-xs leading-relaxed text-muted-foreground">
             Quatre rôles seulement : admin technique, lecture, utilisateur et approbateur. Tout changement de rôle est audité
             et révoque immédiatement toutes les sessions du compte concerné.
           </p>

@@ -1,6 +1,7 @@
 "use client"
 
 import { useEffect, useState } from "react"
+import { PageHeader } from "@/components/decor/page-header"
 
 interface Tableau {
   taux_extraction_auto: {
@@ -109,10 +110,11 @@ export function QualiteApp() {
 
   return (
     <div className="space-y-6 p-6" data-testid="qualite-app">
-      <h1 className="text-xl font-bold">Tableau de bord qualité — données réelles</h1>
-      <p className="text-xs text-muted-foreground">
-        Sources : fiche_champ_extrait, fiche_validation, fiche_anomalie, recherche_log, lot_import/dossier. Aucune donnée inventée.
-      </p>
+      <PageHeader
+        coord="Pilotage · indicateurs"
+        titre="Tableau de bord qualité — données réelles"
+        sousTitre="Sources : fiche_champ_extrait, fiche_validation, fiche_anomalie, recherche_log, lot_import/dossier. Aucune donnée inventée."
+      />
 
       <section className="rounded border p-4">
         <h2 className="font-semibold">Taux extraction auto</h2>

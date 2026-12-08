@@ -5,6 +5,7 @@ import Link from "next/link"
 import { useSearchParams } from "next/navigation"
 import { Check, ClipboardList, RefreshCw, X } from "lucide-react"
 import { AccesRefuse } from "@/components/acces-refuse"
+import { CoordLabel } from "@/components/decor/coord-label"
 import { PieceDownload } from "@/components/piece-download"
 import {
   annulerDemande,
@@ -233,11 +234,12 @@ export function DemandesApp() {
     <div className="mx-auto min-h-[calc(100vh-3.5rem)] w-full max-w-[1500px] p-4 sm:p-6" data-testid="approvals-app">
       <header className="flex flex-wrap items-start justify-between gap-4 border-b border-border pb-4">
         <div>
-          <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-primary">Circuit d’approbation</p>
-          <h1 className="mt-1 flex items-center gap-2 text-xl font-semibold">
-            <ClipboardList className="size-5 text-primary" aria-hidden /> Demandes d’approbation
+          <CoordLabel>Circuit d’approbation</CoordLabel>
+          <h1 className="sx-title mt-2 flex items-center gap-2">
+            <ClipboardList className="size-5 shrink-0 text-primary" aria-hidden /> Demandes d’approbation
           </h1>
-          <p className="mt-1 max-w-3xl text-xs leading-relaxed text-muted-foreground">
+          <span className="sx-rule" aria-hidden="true" />
+          <p className="mt-3 max-w-3xl text-xs leading-relaxed text-muted-foreground">
             Téléchargements, modifications et suppressions logiques sont décidés uniquement par un approbateur.
             Aucune approbation ne modifie silencieusement une donnée déjà relue sous une autre révision.
           </p>
@@ -351,7 +353,7 @@ export function DemandesApp() {
                           #{demande.id_demande} · {demande.demandeur} · {dateLisible(demande.cree_le)}
                         </span>
                       </span>
-                      <span className={cn("shrink-0 rounded-full border px-2 py-0.5 text-[9px] font-semibold uppercase tracking-wide", statutClasses(demande.statut))}>
+                      <span className={cn("shrink-0 rounded-sm border px-2 py-0.5 text-[9px] font-semibold uppercase tracking-wide", statutClasses(demande.statut))}>
                         {statutDemandeLibelle(demande.statut)}
                       </span>
                     </span>
@@ -380,7 +382,7 @@ export function DemandesApp() {
                     Demandée par {detail.nom_demandeur ? `${detail.nom_demandeur} (${detail.demandeur})` : detail.demandeur} le {dateLisible(detail.cree_le)}
                   </p>
                 </div>
-                <span className={cn("rounded-full border px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wide", statutClasses(detail.statut))}>
+                <span className={cn("rounded-sm border px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wide", statutClasses(detail.statut))}>
                   {statutDemandeLibelle(detail.statut)}
                 </span>
               </div>

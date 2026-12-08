@@ -23,9 +23,11 @@ export default async function LoginPage() {
           <div className="mb-6 flex justify-center">
             <SeamtechLogo className="h-auto w-44" />
           </div>
-          <div className="rounded-xl border border-destructive/40 bg-card p-5" role="alert">
-            <h1 className="text-base font-semibold text-foreground">La connexion n’est pas configurée</h1>
-            <p className="mt-2 text-xs text-muted-foreground">
+          <div className="sx-panel sx-corners relative p-6" role="alert">
+            <span className="sx-coord">Configuration requise</span>
+            <h1 className="sx-title mt-2 text-[1.5rem]">La connexion n’est pas configurée</h1>
+            <span className="sx-rule" aria-hidden="true" />
+            <p className="mt-3 text-xs text-muted-foreground">
               Le serveur ne dispose pas de <code className="text-foreground">SEAMTECH_UI_PASSWORD</code>. Toute tentative
               de connexion est refusée afin de protéger l’archive.
             </p>
