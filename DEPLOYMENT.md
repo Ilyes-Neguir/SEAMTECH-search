@@ -36,3 +36,31 @@ Si l'échéance de demain est trop serrée pour administrer un serveur, **l'opti
 2. Confirmer qu'aucun document client réel n'est dans l'historique Git (blocage de confidentialité noté dans [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md)).
 3. Générer des secrets neufs (`openssl rand -hex 32`) pour `SEAMTECH_AUTH_TOKEN`, `SEAMTECH_SESSION_SECRET`, `POSTGRES_PASSWORD`, `REDIS_PASSWORD`.
 4. Après déploiement : `/live` puis `/health` verts, un import de test, une validation, une recherche, une restauration de sauvegarde.
+
+## Option A pas à pas (VPS + Docker Compose)
+
+À faire sur un serveur Linux (Ubuntu 24.04 LTS) avec Docker Compose v2, un nom de domaine pointant vers son IP, et deux buckets S3 (documents, sauvegardes).
+
+```bash
+# 1. Récupérer le code (dépôt privé : clé de déploiement ou jeton en lecture seule)
+git clone <URL-du-depot> seamtech && cd seamtech && git checkout v1.0.0   # ou main
+
+# 2. Secrets : copier le modèle, le protéger, le remplir (valeurs aléatoires, jamais dans Git)
+cp deploy/.env.production.example deploy/.env.production
+chmod 600 deploy/.env.production
+openssl rand -hex 32        # à utiliser pour chaque secret : AUTH_TOKEN, SESSION_SECRET, mots de passe
+${EDITOR:-nano} deploy/.env.production   # renseigner SEAMTECH_ALLOWED_HOSTS=<votre-domaine>, S3, sauvegarde
+
+# 3. Démarrer la pile de production (reconstruit PostgreSQL/Redis épinglés)
+mkdir -p data logs
+docker compose -f docker-compose.prod.yml --env-file deploy/.env.production up -d --build
+
+# 4. Vérifier : tout doit être "healthy", puis /live et /health verts
+docker compose -f docker-compose.prod.yml ps
+```
+
+5. **TLS** : placer Caddy (ou Cloudflare Tunnel) devant le frontend (port 3000 en loopback). Exemple Caddy, `/etc/caddy/Caddyfile` : `votre-domaine.fr { reverse_proxy 127.0.0.1:3000 }`. Voir [`docs/TLS.md`](docs/TLS.md).
+6. **Premier compte administrateur**, import d'un dossier de test, validation, recherche, puis **test de restauration** d'une sauvegarde (voir le runbook).
+7. **Pare-feu** : n'ouvrir que 80 et 443 (et SSH restreint). Jamais PostgreSQL, Redis, API.
+
+Le détail (variables, sauvegardes, mises à jour, incidents) est dans [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md) ; les erreurs courantes dans [`docs/verite_terrain/QUE_FAIRE_SI.md`](docs/verite_terrain/QUE_FAIRE_SI.md).
