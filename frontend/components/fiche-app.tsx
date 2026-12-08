@@ -244,7 +244,7 @@ export function FicheApp({ code }: { code: string }) {
                       <FileText className="size-4 shrink-0 text-primary" />
                       <span className="min-w-0 flex-1 truncate font-medium" title={piece.name}>{piece.name}</span>
                       <span className="shrink-0 text-[10px] text-muted-foreground">{tailleLisible(piece.size)}</span>
-                      {piece.is_primary_pdf && <span className="rounded-sm border border-primary/45 px-1.5 py-0.5 text-[9px] text-primary">PDF source</span>}
+                      {piece.is_primary_pdf && <span className="rounded-sm border border-primary/45 px-1.5 py-0.5 text-[9px] text-foreground">PDF source</span>}
                     </button>
                     <PieceDownload piece={piece} codeFiche={code} className="rounded p-1 text-muted-foreground hover:text-foreground" />
                   </div>
