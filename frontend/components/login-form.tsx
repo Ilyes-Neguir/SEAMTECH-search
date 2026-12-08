@@ -206,7 +206,9 @@ export function LoginForm({ signupEnabled = false }: { signupEnabled?: boolean }
 
           <div className="mb-8 hidden items-end justify-between lg:flex">
             <SeamtechLogo className="h-auto w-40" />
-            <span className="sx-coord text-[10px]">Quart de nuit</span>
+            {/* Repère de plan, pas d'horloge : le libellé ne doit pas mentir quand
+                l'utilisateur est en quart de jour (le thème se règle en haut à droite). */}
+            <span className="sx-coord text-[10px]">Archive technique</span>
           </div>
 
           <form

@@ -16,6 +16,7 @@
  */
 
 import { useEffect, useRef, useState } from "react"
+import { decisionVoile3d, doitDessinerVoile3d } from "@/lib/voile3d"
 
 const VERT = `
 attribute vec2 aPos;
@@ -132,16 +133,23 @@ export function VoilePlan({ className }: { className?: string }) {
 export function VoileDecor({ className, force = 1 }: { className?: string; force?: number }) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const [fallback, setFallback] = useState(false)
+  // Fondu de 400 ms : le formulaire est déjà peint quand la voile apparaît.
+  const [pret, setPret] = useState(false)
 
   useEffect(() => {
     const canvas = canvasRef.current
     if (!canvas) return
 
-    // Fallback immédiat : mobile, reduced-motion, ou pas de WebGL.
-    const mobile = window.matchMedia("(max-width: 1023px)").matches
-    const reduit = window.matchMedia("(prefers-reduced-motion: reduce)").matches
+    // Garde de capacité (section 8) : écran large, mouvement non réduit,
+    // WebGL réellement disponible. La décision vit dans lib/voile3d.ts pour
+    // être testable sans navigateur.
     const gl = canvas.getContext("webgl", { alpha: true, premultipliedAlpha: true, antialias: true })
-    if (mobile || reduit || !gl) {
+    const capacite = decisionVoile3d({
+      largeur: window.innerWidth,
+      mouvementReduit: window.matchMedia("(prefers-reduced-motion: reduce)").matches,
+      webgl: Boolean(gl),
+    })
+    if (!capacite.active || !gl) {
       setFallback(true)
       return
     }
@@ -221,8 +229,11 @@ export function VoileDecor({ className, force = 1 }: { className?: string; force
 
     let souris: [number, number] = [0.5, 0.5]
     let raf = 0
-    let visible = true
+    let dansVue = true
+    let ongletVisible = !document.hidden
+    let premiereImage = true
     let demarre = performance.now()
+    let temps = 0
 
     const redimensionner = () => {
       const dpr = Math.min(window.devicePixelRatio || 1, 1.5)
@@ -243,20 +254,34 @@ export function VoileDecor({ className, force = 1 }: { className?: string; force
     }
     window.addEventListener("mousemove", surSouris)
 
+    // Le temps ne saute pas après une pause : on recale l'origine.
+    const recalerOrigine = () => {
+      demarre = performance.now() - temps * 1000
+    }
     const observateur = new IntersectionObserver(
       ([entree]) => {
-        visible = entree.isIntersecting
-        if (visible) demarre = performance.now() - (temps % 100000)
+        dansVue = entree.isIntersecting
+        if (dansVue) recalerOrigine()
       },
       { threshold: 0.05 },
     )
     observateur.observe(canvas)
 
-    let temps = 0
+    // Pause sur visibilitychange (section 8) : onglet caché = aucun dessin.
+    const surVisibilite = () => {
+      ongletVisible = !document.hidden
+      if (ongletVisible) recalerOrigine()
+    }
+    document.addEventListener("visibilitychange", surVisibilite)
+
     const boucle = (maintenant: number) => {
       raf = requestAnimationFrame(boucle)
-      if (!visible) return
+      if (!doitDessinerVoile3d({ active: true, dansVue, ongletVisible })) return
       temps = (maintenant - demarre) / 1000
+      if (premiereImage) {
+        premiereImage = false
+        setPret(true)
+      }
       gl.uniform1f(locTemps, temps)
       gl.uniform2f(locSouris, souris[0], souris[1])
       gl.clearColor(0, 0, 0, 0)
@@ -270,12 +295,22 @@ export function VoileDecor({ className, force = 1 }: { className?: string; force
       observateur.disconnect()
       window.removeEventListener("resize", redimensionner)
       window.removeEventListener("mousemove", surSouris)
+      document.removeEventListener("visibilitychange", surVisibilite)
       gl.getExtension("WEBGL_lose_context")?.loseContext()
     }
   }, [force])
 
   if (fallback) {
+    // Même encombrement que le canvas : aucun décalage de mise en page.
     return <VoilePlan className={className} />
   }
-  return <canvas ref={canvasRef} className={className} aria-hidden="true" />
+  return (
+    <canvas
+      ref={canvasRef}
+      aria-hidden="true"
+      className={`${className ?? ""} transition-opacity duration-[320ms] ${
+        pret ? "opacity-100" : "opacity-0"
+      }`}
+    />
+  )
 }

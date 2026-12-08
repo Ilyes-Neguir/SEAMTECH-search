@@ -87,8 +87,8 @@ export function ArchiveBrowser() {
             {reponse ? `${reponse.total.toLocaleString("fr-FR")} fichier(s)` : chargement ? "Chargement…" : "Catalogue"}
           </span>
         </div>
-        <div className="mx-auto mt-4 grid max-w-[1600px] grid-cols-1 gap-2 sm:grid-cols-[minmax(16rem,1fr)_12rem_12rem_auto]">
-          <label className="relative block">
+        <div className="mx-auto mt-4 grid max-w-[1600px] grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-[minmax(16rem,1fr)_12rem_12rem_auto]">
+          <label className="relative block sm:col-span-2 lg:col-span-1">
             <Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
             <input
               value={terme}
@@ -99,15 +99,15 @@ export function ArchiveBrowser() {
               data-testid="fichiers-recherche"
             />
           </label>
-          <select value={extension} onChange={(event) => { setExtension(event.target.value); setOffset(0) }} aria-label="Filtrer par format" className="h-10 rounded border border-border bg-input px-3 text-sm">
+          <select value={extension} onChange={(event) => { setExtension(event.target.value); setOffset(0) }} aria-label="Filtrer par format" className="h-10 w-full min-w-0 rounded border border-border bg-input px-3 text-sm">
             <option value="">Tous les formats</option>
             {(reponse?.extensions ?? []).map((value) => <option key={value} value={value}>{value.replace(/^\./, "").toUpperCase()}</option>)}
           </select>
-          <select value={dossier} onChange={(event) => { setDossier(event.target.value); setOffset(0) }} aria-label="Filtrer par dossier" className="h-10 rounded border border-border bg-input px-3 text-sm">
+          <select value={dossier} onChange={(event) => { setDossier(event.target.value); setOffset(0) }} aria-label="Filtrer par dossier" className="h-10 w-full min-w-0 rounded border border-border bg-input px-3 text-sm">
             <option value="">Tous les dossiers</option>
             {(reponse?.dossiers ?? []).filter(Boolean).map((value) => <option key={value} value={value}>{value}</option>)}
           </select>
-          <button type="button" onClick={effacerFiltres} disabled={!terme && !extension && !dossier} className="inline-flex h-10 items-center justify-center gap-2 rounded border border-border px-3 text-xs text-muted-foreground hover:text-foreground disabled:opacity-40" data-testid="effacer-filtres">
+          <button type="button" onClick={effacerFiltres} disabled={!terme && !extension && !dossier} className="inline-flex h-10 items-center justify-center gap-2 rounded border border-border px-3 text-xs text-muted-foreground hover:text-foreground disabled:opacity-40 sm:col-span-2 sm:justify-self-start lg:col-span-1 lg:justify-self-stretch" data-testid="effacer-filtres">
             <X className="size-3.5" /> Effacer
           </button>
         </div>

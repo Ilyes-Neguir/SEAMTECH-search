@@ -91,6 +91,29 @@ for (const [nom, chemin, auth] of [['login', '/login', false], ['recherche', '/r
   await context.close()
 }
 
+// Largeurs intermédiaires (768, 1024) : on ne capture pas, on vérifie
+// seulement le débordement horizontal et les erreurs de page — c'est la
+// revue de mise en page demandée par la section 11.8.
+for (const largeur of [768, 1024]) {
+  for (const [nom, chemin, auth] of pages) {
+    for (const quart of ['nuit', 'jour']) {
+      const context = await browser.newContext({ viewport: { width: largeur, height: 900 } })
+      await context.addInitScript((q) => localStorage.setItem('seamtech-quart', q), quart)
+      if (auth) {
+        await context.addCookies([{ name: 'seamtech_session', value: jeton('secours', 'admin', 'qa-visuel'), url: BASE }])
+        await context.addCookies([{ name: 'seamtech_csrf', value: 'qa', url: BASE }])
+      }
+      const page = await context.newPage()
+      page.on('pageerror', (e) => problems.push(`${nom}/${quart}/${largeur} pageerror: ${e.message}`))
+      await page.goto(`${BASE}${chemin}`, { waitUntil: 'domcontentloaded', timeout: 45000 })
+      await page.waitForTimeout(500)
+      const dims = await page.evaluate(() => ({ sw: document.documentElement.scrollWidth, cw: document.documentElement.clientWidth }))
+      if (dims.sw > dims.cw + 2) problems.push(`${nom}/${quart}/${largeur} overflow ${dims.sw}>${dims.cw}`)
+      await context.close()
+    }
+  }
+}
+
 await browser.close()
 console.log('\nPROBLEMS:')
 console.log(problems.length ? problems.join('\n') : 'none')
