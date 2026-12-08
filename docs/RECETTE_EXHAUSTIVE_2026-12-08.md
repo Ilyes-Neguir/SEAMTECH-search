@@ -1,4 +1,4 @@
-# Recette exhaustive — 2026-11-17
+# Recette exhaustive — 2026-12-08
 
 Chaque fonctionnalité et chaque route, deux fois : un test écrit ajouté au
 dépôt et rejoué, puis une exécution dans l'application qui tourne.

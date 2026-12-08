@@ -1,40 +1,29 @@
 # SEAMTECH Search
 
-Internal file search, technical dossier ingestion, and synthesis report platform for SEAMTECH sail manufacturing.
+![version](https://img.shields.io/badge/version-1.0.0-blue) ![licence](https://img.shields.io/badge/licence-propri%C3%A9taire-lightgrey)
 
-**État réel au 22/09/2026** (cet état remplace toute mention antérieure de
-« Verified state ») :
+Plateforme interne de recherche de fichiers, d'ingestion de dossiers techniques et de rapports de synthèse pour la voilerie SEAMTECH.
 
-- **Ce qui est établi** : extraction réglée mesurée 6/6 sur UNE vraie fiche
-  client (1042-EX) ; recherche hybride PostgreSQL 13/13 sur le jeu réel et
-  50/50 sur le jeu synthétique de référence ; latence produit p95 < 100 ms
-  mesurée HORS instrumentation (étape CI dédiée, publiée en ::notice) ;
-  parcours machine complet de validation 582-665 ms sur la vraie fiche
-  (annotation CI `mesure-phase1`, trois runs verts consécutifs) ; source
-  vecteurs active ; CI 7 jobs. Détails, commandes et sorties brutes :
-  `docs/verite_terrain/TRACABILITE_LIVRAISON.md` (une ligne par affirmation,
-  statut ✅ établi / ⚠️ démontré une fois / ❌ non mesuré).
-- **Où sont les mesures** : `docs/verite_terrain/` — `EMPREINTES.md`
-  (extraction), `JEU_REQUETES_REELLES.md` (recherche, auto-limites écrites),
-  `MESURE_VALIDATION_2MIN.md` (chrono machine + procédure humaine),
-  `FUSION_MAIN.md` (runbook de fusion + répétition générale), CHANGELOG
-  (deux colonnes repli / e5 réel pour chaque chiffre Lot F).
-- **Comment lancer** : `docker compose up -d` (voir Quickstart) ; tests :
-  `pytest -q -m "not postgres"` (487/3 sans PostgreSQL), avec PostgreSQL :
-  `-m "postgres and not perf"` (intégration) puis `-m perf` (latence, sans
-  instrumentation) ; front : `pnpm build && pnpm start`.
-- **Ce qui n'est PAS prouvé** : le chrono humain de validation (0/3 fiches
-  mesurées — dernier verrou de la Phase 1) ; l'échelle réelle (une seule fiche
-  réelle aujourd'hui ; 20-30 attendues) ; la sauvegarde testée par une
-  restauration (R2/S3) ; la calibration (`calibre: false`, volontaire).
-- **Sécurité** : le dépôt contient une vraie fiche client et doit passer
-  PRIVÉ ; le jeton GitHub ayant circulé doit être révoqué (règle : un
-  document client ne se versionne pas — l'archive est la source de vérité,
-  RG13).
+Elle indexe les dossiers de fabrication, extrait les fiches techniques (par gabarit, avec traçabilité de chaque valeur), les fait valider, et les rend recherchables et comparables.
+
+**Version :** 1.0.0 (`seamtech_search/__version__`, `pyproject.toml`, `frontend/package.json`, tag `v1.0.0`).
+
+**Pile :** FastAPI · PostgreSQL 16 + pgvector · Redis 7 · stockage S3 (MinIO / R2 / AWS) · Next.js 16 · React 19.
+
+## Écrans
+
+Frontend Next.js, connexion obligatoire (`/login`) : recherche, fiches, dossiers, import (`/nouveau`), validation, comparaison, extractions, gabarits, comptes, confiance, qualité, notifications.
+
+## État et vérification
+
+- Dernier rapport d'état de production publié : [`docs/RAPPORT_ETAT_PRODUCTION_2026-11-18.md`](docs/RAPPORT_ETAT_PRODUCTION_2026-11-18.md) (daté, à relire avant de s'y fier).
+- Refonte visuelle du 08/12/2026 : [`docs/REFONTE_RAPPORT_2026-12-08.md`](docs/REFONTE_RAPPORT_2026-12-08.md) ; recette : [`docs/RECETTE_EXHAUSTIVE_2026-12-08.md`](docs/RECETTE_EXHAUSTIVE_2026-12-08.md).
+- Preuves reproductibles : [`docs/VERIFICATION.md`](docs/VERIFICATION.md) et `docs/verite_terrain/TRACABILITE_LIVRAISON.md`.
+- Historique des changements : [`CHANGELOG.md`](CHANGELOG.md).
 
 ---
 
-## Architecture (honest)
+## Architecture
 
 ```
 Browser → Next.js Frontend (proxy) → FastAPI API → PostgreSQL 16 + pgvector (FTS + métier) + Redis 7 (single) + S3 (MinIO/R2/AWS)
@@ -114,107 +103,54 @@ Env overrides (all `SEAMTECH_` prefixed) or `config/config.json` (must exist, no
 
 ---
 
-## API (verified)
+## API
 
-| Method | Endpoint | Notes |
-|---|---|---|
-| `GET` | `/live`, `/ready` | Probes |
-| `GET` | `/health` | Read-only; reports `queue{queue,processing,retry,deadletter,workers_vivants}`, `jobs{par_statut,echecs,en_cours,recoverables}`, `versioning_available`, `upload_dead_letters`, disk free, backup status, `s3_credentials` |
-| `GET` | `/search?q=` | OR prefix, rank boost for AND, identical SQLite/Postgres |
-| `POST` | `/imports/scan` | Returns **all PDFs** with `anchor_count`, `anchors_matched`, `classification`, `is_technical` ranking hint (4.8) |
-| `POST` | `/imports/confirm` | |
-| `POST` | `/imports` | 202 async via the durable Redis queue (`durability: "durable"`), `?wait=true` for sync. With `SEAMTECH_REQUIRE_DURABLE_QUEUE=true` and Redis down: **503, no job created**; without it (development) the 202 carries `durability: "process_memory"` |
-| `POST` | `/imports/dossier` | Lot C — porte A : deposit a complete fabrication folder → fiche `a_valider` + attachments, one transaction, idempotent (refusal = traced result with reason, never a 500) |
-| `POST` | `/imports/dossier/televersements` (+ `/{token}`, `/{token}/fichiers`, `/{token}/terminer`, `DELETE /{token}`) | Lot 10 — browser upload of one complete folder tree in bounded, SHA-256-checked, resumable batches (recommended 100 files/32 MiB per request; no global 500-file ceiling); finalized sessions feed one recursive lot |
-| `POST` | `/imports/dossier/lot` | Lot C/Lot 10 — create a batch from exactly one source: server `racine` or finalized `token_televersement`. Recursive PDF-folder discovery is the default (`recursif:false` keeps legacy direct-child mode); queued on the durable Redis queue, resumable/cancellable, and `X-SEAMTECH-BACKGROUND: false` still runs it synchronously |
-| `GET` | `/lots`, `/lots/{id}` | Lot C — batch progress, per-folder status **with failure reasons**, remaining files (`/imports/{id}` stays Phase-0 single import) |
-| `GET` | `/imports/{id}` | DB-first to avoid stale Redis cache shadowing after PATCH |
-| `POST` | `/imports/{id}/cancel` | Redis flag read by the worker (cross-process) + memory fallback |
-| `PATCH` | `/imports/{id}` | Correction, regenerates reports, re-uploads, invalidates Redis cache |
-| `POST` | `/imports/{id}/retry-upload` | Retries every file where `upload_status != uploaded` (not just technical PDF + reports) |
-| `GET` | `/imports/{id}/artifacts/{artifact}` | `artifact ∈ {report_pdf, report_docx, source_pdf, source_excel}` → bytes served by the API (FileResponse or S3 proxy); a 302 presigned URL (≤15 min) is used only when `SEAMTECH_S3_PUBLIC_ENDPOINT_URL` declares an endpoint the browsers can reach |
-| `POST` | `/open` | Legacy server-side qualification endpoint: serves the file (or stored object after restore); on PostgreSQL the path must also be a **catalogued** document; browsers use catalogue IDs instead |
-| `GET` | `/maintenance/deadletters`, `POST` | `/maintenance/replay-deadletters`, `POST` | `/maintenance/cleanup` | Deadletter handling + retention; human administrator session required on PostgreSQL |
-| `GET` | `/audit` | Canonical hash-chained `audit_logs` on PostgreSQL (administrator session); legacy table shape preserved |
+Référence complète des endpoints : [`docs/API.md`](docs/API.md). Sondes : `/live`, `/ready`, `/health`, `/metrics`.
 
----| `GET` | `/fiches/{code}/champs` | Lot B.2 — trace par champ : valeur brute/normalisée, méthode, confiance, page, zone PDF, version de gabarit, corrections (PostgreSQL requis, 503 sinon) |
-| `GET` | `/gabarits`, `/gabarits/{code}/versions` | Lot B.2 — registre des gabarits d'extraction, toutes versions (une version publiée reste lisible) |
-| `POST` | `/gabarits/{code}/versions` | Lot B.2 — publie une NOUVELLE version (max+1, jamais destructif : les précédentes passent inactives) |
-| `POST` | `/gabarits/detecter` | Lot B.2 — détection sur un PDF multipart, sans aucune écriture en base ; non-détection = `reprise_complete` |
+---
 
-## Testing
+## Tests
 
 ```bash
 ruff check .
-# Selection is by MARKER, never by name substring (fix R-14, 2026-09-25): a test
-# that needs a service declares it (`postgres`, `s3`, `sauvegarde`, `perf`).
-# Exactly the selection measured on 2026-10-07 (marker-based, no name substring):
+# Sélection par MARQUEUR, jamais par sous-chaîne de nom : un test qui exige un service le déclare
+# (`postgres`, `s3`, `sauvegarde`, `perf`).
 pytest -q -m "not postgres and not s3 and not perf and not recette_corpus and not integration_docker and not redis_queue"
-#   833 passed, 3 skipped, 299 deselected
-# Live queue suite (real Redis + real PostgreSQL; spawns REAL worker processes
-# that are SIGKILLed mid-import, then resumed):
+# Avec couverture (même sélection que le garde-fou CI) :
+pytest -m "not s3 and not perf" -q --cov=seamtech_search --cov-report=term --cov-report=json:coverage.json
+python scripts/coverage_gate.py coverage.json   # code retour 1 si un seuil est franchi
+# Intégration réelle (docker compose up requis) :
+SEAMTECH_TEST_S3_URL=http://localhost:9000 pytest -m s3 -q
+# File Redis réelle (Redis + PostgreSQL réels) :
 SEAMTECH_TEST_REDIS_URL=redis://:pass@127.0.0.1:6379/1 \
 SEAMTECH_TEST_DATABASE_URL=postgresql://seamtech@127.0.0.1:5432/seamtech_search \
-  pytest -q -m "redis_queue"        # 37 passed, 0 skipped
-# With coverage (same selection CI gates on; live-postgres self-skips without a DB URL):
-pytest -m "not s3 and not perf" -q --cov=seamtech_search --cov-report=term --cov-report=json:coverage.json
-python scripts/coverage_gate.py coverage.json   # fails (exit 1) on any threshold breach
-# Live integration (needs docker compose up):
-SEAMTECH_TEST_S3_URL=http://localhost:9000 pytest -m s3 -q
+  pytest -q -m "redis_queue"
 ```
 
-**Coverage (current, gated in CI):** 89% overall; api 87%, import_pipeline 90%, indexer 90%, jobs 94%, redis_store 92%, storage 97%, worker 92%. CI enforces ≥85% overall plus each per-module floor via `scripts/coverage_gate.py` (which reads `coverage.json` and exits 1 on any breach). See `docs/VERIFICATION.md`.
-
-**Docker compose full-stack proof:** `docker compose up` from clean checkout with only `.env` works; import `sample_data/CLIENT-123` → rows in Postgres, objects in MinIO with collision-free keys, downloadable reports via 302, search hit, correction re-download. Chaos (`tests/test_chaos.py`, assertions that can fail): S3 down mid-import → job `upload_incomplete`, all artifacts `failed`, source moved to quarantine byte-for-byte (no loss); Redis killed mid-job → job recoverable, marked `failed` via `recover_stale_jobs`; worker SIGKILLed **as a real subprocess** (`os.kill(pid, SIGKILL)`, exit code -9) → job stuck in `running` (no cleanup ran), recovered exactly once to `failed` on restart, files preserved; disk full → 507 + `InsufficientStorageError`, no purge.
-
-## Phase 0 tools — archive inventory & extraction bench (real, tested)
-
-Two read-only instruments for the fiche-technique refonte (plan v3.0). Both are proven never to modify the
-scanned tree: tests hash every file (size + SHA-256 + mtime) before/after a run.
-
-**`scripts/inventaire_archive.py` — archive inventory (Phase 0).** Walks one or more roots read-only and
-reports: folder/file counts, per-type and per-year volumes (file mtime), probable duplicates (size +
-SHA-256, capped at `--limite-empreinte` Mo), native PDFs vs probable scans (`unavailable: no embedded
-text` marker from the extractor, OCR deliberately off), and TWO fiche views: (a) the existing anchor
-classifier, (b) structural detection from the configurable lexicon `config/lexique_fiches.json`
-(vocabulary + detected table grid, explained score) — plus a `desaccords` section listing documents the
-current classifier misses (the Phase 0 blind spot). Gabarit families use alphabetic-label fingerprints
-with page-relative positions, exact grouping then Jaccard ≥ 0.85 merge. See `docs/DETECTION_FICHES.md`. Writes `inventaire.json` + two CSVs (`;`-separated, utf-8-sig) to an
-output dir that must live **outside** the scanned roots — refused otherwise. No network, no OCR, no
-dependency added.
-
-```bash
-python scripts/inventaire_archive.py D:/SEAMTECH/DesignFiles --sortie ./rapports/inv-01
-python scripts/inventaire_archive.py ./sample_data --sortie /tmp/inv --sans-empreintes
-```
-
-**`scripts/validate_extraction.py --verite truth.json` — extraction bench, field by field (Phase 0).**
-Compares `extract_structured_pdf` output against a hand-written ground-truth JSON
-(`{"fiche.pdf": {"gabarit": ..., "attendu": {"reference": ..., "dimensions": {"length": 6.6, "unit": "m"}}}}`),
-prints per-field verdicts (OK / ECART / MANQUANT / SUSPECT / INATTENDU / OK_ABSENCE) and per-field /
-per-gabarit / global correct-read rates with timing; `--sortie-json` exports the calibration report,
-`--seuil X` turns the global rate into a hard gate. Dimensions are compared in millimetres (1 mm or 0.1 %
-tolerance) so unit rendering cannot fake a miss. The report refuses to be written inside the measured
-sheets' folders. Without `--verite`, the harness keeps its historical per-document review behavior
-(pinned by existing tests). The plan v3.0's `benchmark_gabarit.py` is realized as this mode rather than a
-second script.
-
-Phase 0 blind spot (now covered): sheets whose labels sit outside `TECHNICAL_ANCHORS` (e.g. `Guindant`,
-`Bordure`, `Tissu` on genoa variants) are classified `plan_pdf` by the current classifier. The structural
-detection above catches them and the inventory lists the disagreements. Measured numbers:
-`docs/PHASE0_RAPPORT.md`.
+Frontend : `cd frontend && pnpm install && pnpm build` ; tests unitaires `pnpm test:unite` ; E2E `pnpm test:e2e`. Seuils de couverture : `scripts/coverage_gate.py`.
 
 ---
 
-## Docs
+## Documentation
 
-- `docs/VERIFICATION.md` — per-claim reproducible commands (required by Phase 0)
-- `docs/PROJECT_REPORT.md`, `docs/REPORT.md` — outdated, being rewritten to match verified facts
-- `docs/TLS.md` — TLS proxy guide
+| Document | Contenu |
+|---|---|
+| [`docs/API.md`](docs/API.md) | Référence de l'API |
+| [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md) | Déploiement en production (Compose) |
+| [`docs/DEPLOYMENT_CLOUDFLARE.md`](docs/DEPLOYMENT_CLOUDFLARE.md) | Production derrière Cloudflare (Tunnel) |
+| [`docs/DEPLOYMENT_RENDER.md`](docs/DEPLOYMENT_RENDER.md) | Déploiement sur Render |
+| [`docs/TLS.md`](docs/TLS.md) | Proxy TLS et durcissement réseau |
+| [`docs/VERIFICATION.md`](docs/VERIFICATION.md) | Preuves reproductibles |
+| [`docs/STRUCTURE.md`](docs/STRUCTURE.md) | Organisation du dépôt |
+| [`docs/FILE_DURABLE.md`](docs/FILE_DURABLE.md) | File d'import durable (Redis) |
+| [`docs/OUTILS_PHASE0.md`](docs/OUTILS_PHASE0.md) | Inventaire d'archive et banc d'extraction |
+| [`docs/adr/`](docs/adr/) | Décisions d'architecture |
+| [`SECURITY.md`](SECURITY.md) | Politique de sécurité |
+| [`GUIDE_DEMARRAGE_LOCAL.md`](GUIDE_DEMARRAGE_LOCAL.md) | Démarrage local |
 
 ---
 
-## Security notes (fixed)
+## Sécurité
 
 - Token compare uses `secrets.compare_digest`.
 - `/docs`/`/openapi.json` disabled when auth token set, not in rate-limiter exempt.
@@ -233,6 +169,6 @@ detection above catches them and the inventory lists the disagreements. Measured
 
 ---
 
-## License
+## Licence
 
-Internal Proprietary — SEAMTECH. All Rights Reserved.
+Propriétaire interne — SEAMTECH. Tous droits réservés.

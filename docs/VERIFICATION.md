@@ -1,5 +1,7 @@
 # Verification — every README claim backed by a command
 
+> Note (08/12/2026) : les plans directeurs par lot (`PLAN_DIRECTEUR_V2_LOT*`) et les rapports intermédiaires datés ont été retirés du dépôt ; ils restent dans l'historique Git. Les références ci-dessous à ces fichiers sont historiques.
+
 Audited commit: `b7be72a` — **registre Phase 0/1 daté du 2026-09-16**.
 
 Dernière mise à jour du présent en-tête : 2026-10-07, branche
