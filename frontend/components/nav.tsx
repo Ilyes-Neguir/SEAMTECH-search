@@ -216,6 +216,12 @@ export function Nav() {
           >
             {(session.identifiant ?? '?').slice(0, 2).toUpperCase()}
           </span>
+          {/* Bureau : la déconnexion reste à portée (le tiroir ne la porte que sur mobile). */}
+          {session.authenticated ? (
+            <span className="hidden md:block">
+              <SignOutButton />
+            </span>
+          ) : null}
           <button
             ref={declencheur}
             type="button"
