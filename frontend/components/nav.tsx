@@ -237,7 +237,7 @@ export function Nav() {
             <div key={groupe.code} className="flex items-stretch">
               {index > 0 ? <span className="mx-2 my-2.5 w-px shrink-0 bg-border" aria-hidden="true" /> : null}
               <span
-                className="sx-coord flex shrink-0 items-center px-1.5 text-[9.5px] opacity-80"
+                className="sx-coord flex shrink-0 items-center px-1.5 text-[9.5px]"
                 data-testid={`nav-groupe-${groupe.code}`}
               >
                 {groupe.libelle}
