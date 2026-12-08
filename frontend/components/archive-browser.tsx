@@ -4,7 +4,8 @@ import Link from "next/link"
 import { useCallback, useEffect, useState } from "react"
 import { ChevronLeft, ChevronRight, FileArchive, FileText, Search, X } from "lucide-react"
 import { VisionneusePiece } from "@/components/visionneuse-piece"
-import { PageHeader } from "@/components/decor/page-header"
+import { PageHeader } from '@/components/decor/page-header'
+import { SailPlanLines } from '@/components/decor/sail-plan-lines'
 import { authedFetch } from "@/lib/authed-fetch"
 import type { PieceJointe, PiecesArchive } from "@/lib/fiche"
 import { cn } from "@/lib/utils"
@@ -122,7 +123,13 @@ export function ArchiveBrowser() {
           </div>
           <div className="max-h-[calc(100vh-16rem)] overflow-y-auto">
             {chargement && !reponse && <p className="p-6 text-center text-sm text-muted-foreground">Chargement du catalogue…</p>}
-            {!chargement && reponse?.pieces.length === 0 && <p className="p-8 text-center text-sm text-muted-foreground">Aucun fichier ne correspond à ces filtres.</p>}
+            {!chargement && reponse?.pieces.length === 0 && (
+              <div className="sx-empty-planche" data-testid="archive-vide">
+                <SailPlanLines className="h-24 w-20 text-primary" cotes={false} />
+                <p className="text-sm text-muted-foreground">Aucun fichier ne correspond à ces filtres.</p>
+                <span className="sx-coord text-[10px]">Catalogue vide</span>
+              </div>
+            )}
             <ul className="divide-y divide-border/60">
               {(reponse?.pieces ?? []).map((piece) => (
                 <li key={piece.id} className={cn("flex items-center gap-2 px-4 transition-colors hover:bg-accent/40", pieceActive?.id === piece.id && "bg-primary/10")}>
@@ -147,7 +154,17 @@ export function ArchiveBrowser() {
           </footer>
         </section>
         <section className={cn("min-h-[24rem]", !pieceActive && "hidden lg:block")}>
-          {pieceActive ? <VisionneusePiece piece={pieceActive} /> : <div className="flex h-full min-h-64 items-center justify-center p-8 text-center text-sm text-muted-foreground">Choisissez un document dans le catalogue pour l’ouvrir.</div>}
+          {pieceActive ? (
+            <VisionneusePiece piece={pieceActive} />
+          ) : (
+            <div className="sx-empty-planche relative h-full min-h-64">
+              <SailPlanLines className="h-40 w-32 text-primary" />
+              <p className="max-w-xs text-sm text-muted-foreground">
+                Choisissez un document dans le catalogue pour l’ouvrir.
+              </p>
+              <span className="sx-coord text-[10px]">Aperçu · planche 001</span>
+            </div>
+          )}
           {pieceActive && <button type="button" onClick={() => setPieceActive(null)} className="absolute left-4 top-2 z-20 rounded border border-border bg-background px-2 py-1 text-xs lg:hidden"><ChevronLeft className="mr-1 inline size-3.5" />Retour aux fichiers</button>}
         </section>
       </div>
