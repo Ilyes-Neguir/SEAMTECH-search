@@ -36,13 +36,13 @@ export function AccesRefuse({
             <div className="mt-5 flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-border pt-4">
               <a
                 href="/recherche"
-                className="font-mono text-[10px] uppercase tracking-[0.14em] text-foreground underline-offset-4 hover:underline"
+                className="font-mono text-[11px] uppercase tracking-[0.14em] text-foreground underline-offset-4 hover:underline"
               >
                 Retour à la recherche
               </a>
               <a
                 href="/login"
-                className="font-mono text-[10px] uppercase tracking-[0.14em] text-primary underline-offset-4 hover:underline"
+                className="font-mono text-[11px] uppercase tracking-[0.14em] text-primary underline-offset-4 hover:underline"
               >
                 Changer de compte
               </a>

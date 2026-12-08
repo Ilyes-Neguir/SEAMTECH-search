@@ -329,9 +329,9 @@ function ExtraitDocumentResultat({ fiche }: { fiche: ResultatFiche }) {
       aria-label={`${libelle} pour la fiche ${fiche.code ?? fiche.titre ?? "sans code"}`}
     >
       <div className="flex items-baseline justify-between gap-3">
-        <h3 className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">{libelle}</h3>
+        <h3 className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">{libelle}</h3>
         {extrait.source !== "fiche" && extrait.libelle_source && (
-          <span className="min-w-0 truncate text-[10px] text-muted-foreground" title={extrait.libelle_source}>
+          <span className="min-w-0 truncate text-[11px] text-muted-foreground" title={extrait.libelle_source}>
             {extrait.libelle_source}
           </span>
         )}
@@ -687,7 +687,7 @@ export function RechercheFichesApp({ assistantActif = true }: { assistantActif?:
                       alias : {s.alias}
                     </span>
                   )}
-                  <span className="ml-auto shrink-0 text-[10px] uppercase tracking-wide text-muted-foreground">
+                  <span className="ml-auto shrink-0 text-[11px] uppercase tracking-wide text-muted-foreground">
                     {NATURE_SUGGESTION[s.nature] ?? s.nature}
                     {s.type_correspondance
                       ? ` · ${LIBELLE_CORRESPONDANCE[s.type_correspondance] ?? s.type_correspondance}`
@@ -779,7 +779,7 @@ export function RechercheFichesApp({ assistantActif = true }: { assistantActif?:
               />
               <span>Validées uniquement</span>
             </label>
-            <p className="mt-1 px-2 text-[10px] leading-snug text-muted-foreground">
+            <p className="mt-1 px-2 text-[11px] leading-snug text-muted-foreground">
               Les fiches non encore vérifiées apparaissent par défaut, avec un badge « Non vérifiée ».
             </p>
           </div>
@@ -831,7 +831,7 @@ export function RechercheFichesApp({ assistantActif = true }: { assistantActif?:
             </select>
 
             {facetteCoteCourante && (
-              <div className="mb-2 text-[10px] text-muted-foreground">
+              <div className="mb-2 text-[11px] text-muted-foreground">
                 {facetteCoteCourante.effectif} fiches · {facetteCoteCourante.min ?? "–"} – {facetteCoteCourante.max ?? "–"}{" "}
                 {facetteCoteCourante.unite}
               </div>
@@ -944,7 +944,7 @@ export function RechercheFichesApp({ assistantActif = true }: { assistantActif?:
                       className="rounded-sm border border-border bg-accent/30 px-2 py-0.5 text-xs"
                     >
                       {modele.nom_canonique}
-                      <span className="ml-1 text-[10px] uppercase tracking-wide text-muted-foreground">
+                      <span className="ml-1 text-[11px] uppercase tracking-wide text-muted-foreground">
                         {LIBELLE_CORRESPONDANCE[modele.type_correspondance] ?? modele.type_correspondance}
                       </span>
                       {modele.alias && modele.alias !== modele.nom_canonique && (
@@ -977,7 +977,7 @@ export function RechercheFichesApp({ assistantActif = true }: { assistantActif?:
                             de secours). `text-foreground/85` passe largement. */}
                         {fiche.categorie === "accessoire" && (
                           <span
-                            className="shrink-0 rounded-sm border border-border bg-muted px-2 py-0.5 text-[10px] font-medium uppercase tracking-wide text-foreground/85"
+                            className="shrink-0 rounded-sm border border-border bg-muted px-2 py-0.5 text-[11px] font-medium uppercase tracking-wide text-foreground/85"
                             data-testid="badge-categorie"
                             title="Fiche d’accessoire (Lot 7) — schéma métier distinct des voiles"
                           >
@@ -986,7 +986,7 @@ export function RechercheFichesApp({ assistantActif = true }: { assistantActif?:
                         )}
                         {fiche.statut === "a_valider" && (
                           <span
-                            className="badge-attention shrink-0 rounded-sm px-2 py-0.5 text-[10px] font-medium uppercase tracking-wide"
+                            className="badge-attention shrink-0 rounded-sm px-2 py-0.5 text-[11px] font-medium uppercase tracking-wide"
                             data-testid="badge-non-verifiee"
                             title="Fiche déposée, pas encore vérifiée par un humain"
                           >
@@ -1032,7 +1032,7 @@ export function RechercheFichesApp({ assistantActif = true }: { assistantActif?:
                         {fiche.sources.map((s) => (
                           <span
                             key={s}
-                            className="rounded-sm border border-border px-2 py-0.5 text-[10px] uppercase tracking-wide text-muted-foreground"
+                            className="rounded-sm border border-border px-2 py-0.5 text-[11px] uppercase tracking-wide text-muted-foreground"
                           >
                             {LIBELLE_SOURCE[s] ?? s}
                           </span>

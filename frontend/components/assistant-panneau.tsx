@@ -71,7 +71,7 @@ function Citation({ citation }: { citation: CitationAssistante }) {
         <span className="font-medium text-foreground">{citation.valeur}</span>
       </span>
       {citation.zone ? (
-        <span className="shrink-0 text-[10px] text-muted-foreground">
+        <span className="shrink-0 text-[11px] text-muted-foreground">
           PDF p.{(citation.page ?? citation.zone.page) + 1}
         </span>
       ) : null}
@@ -169,13 +169,13 @@ export function AssistantPanneau() {
         <div className="mt-3 space-y-2" data-testid="assistant-resultat">
           <div className="flex items-center gap-2">
             <span
-              className={cn("rounded-sm border px-2 py-0.5 text-[10px] uppercase tracking-wide", STYLE_ETAT[reponse.etat])}
+              className={cn("rounded-sm border px-2 py-0.5 text-[11px] uppercase tracking-wide", STYLE_ETAT[reponse.etat])}
               data-testid="assistant-etat"
             >
               {LIBELLE_ETAT[reponse.etat]}
             </span>
             {reponse.etat !== "occupe" && reponse.etat !== "indisponible" && (
-              <span className="text-[10px] text-muted-foreground">{reponse.duree_ms} ms</span>
+              <span className="text-[11px] text-muted-foreground">{reponse.duree_ms} ms</span>
             )}
           </div>
 

@@ -127,7 +127,7 @@ html {
   --sx-grid-line: rgba(10, 34, 48, 0.06);
   --sx-signal: #c27300;
   --sx-coral: #e0475b;
-  --sx-glow: 0 0 0 1px color-mix(in srgb, var(--primary) 35%, transparent), 0 10px 40px -12px color-mix(in srgb, var(--primary) 45%, transparent);
+  --sx-glow: 0 0 0 1px color-mix(in srgb, var(--primary) 55%, transparent), 0 14px 28px -18px rgba(0, 0, 0, 0.45);
   --sx-shadow-raised: 0 0 0 1px var(--sx-border-strong), 0 12px 32px -12px rgba(0, 0, 0, 0.28);
   --sx-ease: cubic-bezier(0.2, 0, 0, 1);
   --sx-t-hover: 120ms;
@@ -140,7 +140,7 @@ html.dark {
   --sx-grid-line: rgba(120, 225, 214, 0.07);
   --sx-signal: #ffb23e;
   --sx-coral: #ff6f8a;
-  --sx-glow: 0 0 0 1px color-mix(in srgb, var(--primary) 40%, transparent), 0 0 44px -10px color-mix(in srgb, var(--primary) 55%, transparent);
+  --sx-glow: 0 0 0 1px color-mix(in srgb, var(--primary) 60%, transparent), 0 14px 28px -18px rgba(0, 0, 0, 0.7);
   --sx-shadow-raised: 0 0 0 1px var(--sx-border-strong), 0 12px 32px -12px rgba(0, 0, 0, 0.6);
 }
 
@@ -538,7 +538,7 @@ html.dark {
 
   .sx-diag__code {
     font-family: var(--font-mono);
-    font-size: 10px;
+    font-size: 11px;
     letter-spacing: 0.14em;
     text-transform: uppercase;
     color: var(--destructive);
@@ -706,7 +706,7 @@ html.dark {
     padding-inline: 0.85rem;
     letter-spacing: 0.06em;
     text-transform: uppercase;
-    font-size: 10px;
+    font-size: 11px;
   }
 
   /* Planche vide : une voile, une phrase, jamais un trou noir. */
@@ -773,7 +773,7 @@ html.dark {
     background-color: var(--card);
     color: var(--foreground);
     font-family: var(--font-mono);
-    font-size: 10px;
+    font-size: 11px;
     letter-spacing: 0.12em;
     text-transform: uppercase;
     cursor: pointer;
@@ -971,7 +971,6 @@ html.dark {
   .sx-title {
     font-size: clamp(1.9rem, 1.3rem + 1.8vw, 2.6rem);
     letter-spacing: 0.1em;
-    text-shadow: 0 0 36px color-mix(in srgb, var(--primary) 28%, transparent);
   }
 
   /* En-tête de page : un champ de courbes de niveau en filigrane, qui glisse. */
@@ -998,7 +997,7 @@ html.dark {
     position: relative;
     overflow: hidden;
     box-shadow: 0 0 0 1px color-mix(in srgb, var(--primary) 70%, #000),
-      0 8px 24px -10px color-mix(in srgb, var(--primary) 70%, transparent);
+      0 6px 14px -8px rgba(0, 0, 0, 0.5);
   }
   button[data-slot='button'].bg-primary::after,
   a[data-slot='button'].bg-primary::after {
@@ -1026,14 +1025,10 @@ html.dark {
   }
 
   /* Barre de navigation : le lien actif porte une lueur, pas seulement un trait. */
-  .sx-navlink[aria-current='page'] {
-    text-shadow: 0 0 18px color-mix(in srgb, var(--primary) 60%, transparent);
-  }
   .sx-navlink__trait {
     height: 3px;
     border-radius: 2px;
     background: linear-gradient(90deg, var(--primary), var(--sx-signal));
-    box-shadow: 0 0 14px color-mix(in srgb, var(--primary) 70%, transparent);
   }
   .sx-nav-seam {
     height: 2px;

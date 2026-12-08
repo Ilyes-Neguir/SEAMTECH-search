@@ -32,7 +32,7 @@ export function NotificationsBell() {
       <Bell className="size-4" aria-hidden />
       {nonLues > 0 && (
         <span
-          className="absolute -right-0.5 -top-0.5 flex min-w-4 items-center justify-center rounded-full bg-red-600 px-1 text-[9px] font-bold leading-4 text-white"
+          className="absolute -right-0.5 -top-0.5 flex min-w-4 items-center justify-center rounded-full bg-red-600 px-1 text-[11px] font-bold leading-4 text-white"
           data-testid="notifications-non-lues"
         >
           {nonLues > 99 ? "99+" : nonLues}

@@ -47,7 +47,12 @@ from pathlib import Path
 RACINE_DEPOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(RACINE_DEPOT))
 
-from scripts.etape0_corpus import AXES_MESURES, FICHIER_ACCUMULATEUR, charger_accumulateur, sauvegarder_accumulateur  # noqa: E402
+from scripts.etape0_corpus import (  # noqa: E402
+    AXES_MESURES,
+    FICHIER_ACCUMULATEUR,
+    charger_accumulateur,
+    sauvegarder_accumulateur,
+)
 
 JOURNAL_REPARATIONS = RACINE_DEPOT / "donnees" / "etape0" / "reparations_axes.json"
 

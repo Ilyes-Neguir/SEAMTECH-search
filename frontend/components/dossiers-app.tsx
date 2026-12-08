@@ -110,7 +110,7 @@ export function DossiersApp() {
                     {fiche.bateau_taille ? ` (${fiche.bateau_taille})` : ""}
                   </td>
                   <td className="py-2 pr-3">
-                    <span className={cn("rounded border px-1.5 py-0.5 font-mono text-[10px]", STATUT_STYLE[fiche.statut] ?? "border-border")}>
+                    <span className={cn("rounded border px-1.5 py-0.5 font-mono text-[11px]", STATUT_STYLE[fiche.statut] ?? "border-border")}>
                       {fiche.statut}
                     </span>
                   </td>

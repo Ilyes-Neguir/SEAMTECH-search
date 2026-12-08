@@ -174,17 +174,17 @@ export function VisionneusePiece({ piece, zone = null, donneesPrechargees = null
       <header className="flex flex-wrap items-center justify-between gap-2 border-b border-border px-3 py-2">
         <div className="min-w-0 flex-1">
           <p className="truncate text-xs font-semibold" title={piece.name}>{piece.name}</p>
-          <p className="text-[10px] uppercase tracking-wide text-muted-foreground">{piece.extension.replace(/^\./, "") || "Fichier"}</p>
+          <p className="text-[11px] uppercase tracking-wide text-muted-foreground">{piece.extension.replace(/^\./, "") || "Fichier"}</p>
         </div>
         <div className="flex items-center gap-1.5">
           {piece.kind === "pdf" && !erreur && (
             <>
               <button type="button" onClick={() => setZoom((value) => Math.max(0.5, Number((value - 0.15).toFixed(2))))} className="rounded border border-border p-1.5" aria-label="Réduire le zoom" title="Réduire le zoom"><Minus className="size-3.5" /></button>
-              <span className="min-w-10 text-center text-[10px] text-muted-foreground">{Math.round(zoom * 100)}%</span>
+              <span className="min-w-10 text-center text-[11px] text-muted-foreground">{Math.round(zoom * 100)}%</span>
               <button type="button" onClick={() => setZoom((value) => Math.min(3, Number((value + 0.15).toFixed(2))))} className="rounded border border-border p-1.5" aria-label="Augmenter le zoom" title="Augmenter le zoom"><Plus className="size-3.5" /></button>
               <span className="mx-1 h-4 border-l border-border" />
               <button type="button" onClick={() => setPage((value) => Math.max(1, value - 1))} disabled={page <= 1} className="rounded border border-border px-2 py-1 text-xs disabled:opacity-40" aria-label="Page précédente">‹</button>
-              <span className="text-[10px] tabular-nums" data-testid="pdf-page">{page} / {nbPages || "…"}</span>
+              <span className="text-[11px] tabular-nums" data-testid="pdf-page">{page} / {nbPages || "…"}</span>
               <button type="button" onClick={() => setPage((value) => Math.min(nbPages, value + 1))} disabled={page >= nbPages} className="rounded border border-border px-2 py-1 text-xs disabled:opacity-40" aria-label="Page suivante">›</button>
             </>
           )}

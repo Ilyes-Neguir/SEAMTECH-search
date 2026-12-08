@@ -32,3 +32,10 @@ docs/recette/junit-*.xml
 .claude/
 agent/
 skills-lock.json
+
+# Fichiers générés par les outils de développement (régénérés par `next dev`)
+frontend/AGENTS.md
+frontend/CLAUDE.md
+frontend/shots/
+frontend/test-results/
+frontend/playwright-report/

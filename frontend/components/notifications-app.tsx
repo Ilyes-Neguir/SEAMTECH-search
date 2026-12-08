@@ -132,10 +132,10 @@ export function NotificationsApp() {
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-start justify-between gap-2">
                     <h2 className="text-xs font-semibold">{notification.titre}</h2>
-                    <time className="text-[10px] text-muted-foreground">{dateLisible(notification.cree_le)}</time>
+                    <time className="text-[11px] text-muted-foreground">{dateLisible(notification.cree_le)}</time>
                   </div>
                   <p className="mt-1 whitespace-pre-wrap text-[11px] leading-relaxed text-muted-foreground">{notification.message}</p>
-                  <div className="mt-2 flex flex-wrap items-center gap-2 text-[10px] text-muted-foreground">
+                  <div className="mt-2 flex flex-wrap items-center gap-2 text-[11px] text-muted-foreground">
                     {notification.type_demande && <span>{typeDemandeLibelle(notification.type_demande)}</span>}
                     {notification.statut_demande && <span>· {statutDemandeLibelle(notification.statut_demande)}</span>}
                     {notification.code_fiche && <span>· {notification.code_fiche}</span>}
@@ -145,13 +145,13 @@ export function NotificationsApp() {
                       <Link
                         href={`/approvals?id=${notification.id_demande}`}
                         onClick={() => void marquerLue(notification)}
-                        className="rounded border border-border px-2.5 py-1.5 text-[10px] font-medium hover:bg-accent"
+                        className="rounded border border-border px-2.5 py-1.5 text-[11px] font-medium hover:bg-accent"
                       >
                         Ouvrir la demande
                       </Link>
                     )}
                     {!notification.lue && (
-                      <button type="button" onClick={() => void marquerLue(notification)} className="rounded border border-border px-2.5 py-1.5 text-[10px] hover:bg-accent">
+                      <button type="button" onClick={() => void marquerLue(notification)} className="rounded border border-border px-2.5 py-1.5 text-[11px] hover:bg-accent">
                         Marquer comme lue
                       </button>
                     )}

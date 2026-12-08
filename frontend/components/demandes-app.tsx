@@ -298,7 +298,7 @@ export function DemandesApp() {
           void charger()
         }}
       >
-        <label className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
+        <label className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
           Statut
           <select value={statut} onChange={(event) => { setStatut(event.target.value); setOffset(0) }} className="mt-1 w-full rounded border border-border bg-input px-2 py-2 text-xs normal-case tracking-normal text-foreground">
             <option value="">Tous les statuts</option>
@@ -310,7 +310,7 @@ export function DemandesApp() {
             <option value="expiree">Expirée</option>
           </select>
         </label>
-        <label className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
+        <label className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
           Type
           <select value={typeDemande} onChange={(event) => { setTypeDemande(event.target.value); setOffset(0) }} className="mt-1 w-full rounded border border-border bg-input px-2 py-2 text-xs normal-case tracking-normal text-foreground">
             <option value="">Tous les types</option>
@@ -319,7 +319,7 @@ export function DemandesApp() {
             <option value="suppression">Suppression logique</option>
           </select>
         </label>
-        <label className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground sm:col-span-2">
+        <label className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground sm:col-span-2">
           Code fiche
           <input value={codeFiche} onChange={(event) => setCodeFiche(event.target.value)} placeholder="Ex. 1001-GV-006" className="mt-1 w-full rounded border border-border bg-input px-2 py-2 text-xs normal-case tracking-normal text-foreground" />
         </label>
@@ -332,7 +332,7 @@ export function DemandesApp() {
         <section className="overflow-hidden rounded-xl border border-border bg-card" aria-label="Liste des demandes">
           <div className="flex items-center justify-between border-b border-border px-4 py-3">
             <h2 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Demandes</h2>
-            <span className="text-[10px] text-muted-foreground">{total} au total</span>
+            <span className="text-[11px] text-muted-foreground">{total} au total</span>
           </div>
           <div data-testid="approvals-list">
             {chargement && demandes.length === 0 && <p className="p-6 text-sm text-muted-foreground">Chargement des demandes…</p>}
@@ -349,11 +349,11 @@ export function DemandesApp() {
                     <span className="flex items-start justify-between gap-3">
                       <span>
                         <span className="block text-xs font-semibold">{typeDemandeLibelle(demande.type_demande)} · {objetDemande(demande)}</span>
-                        <span className="mt-1 block text-[10px] text-muted-foreground">
+                        <span className="mt-1 block text-[11px] text-muted-foreground">
                           #{demande.id_demande} · {demande.demandeur} · {dateLisible(demande.cree_le)}
                         </span>
                       </span>
-                      <span className={cn("shrink-0 rounded-sm border px-2 py-0.5 text-[9px] font-semibold uppercase tracking-wide", statutClasses(demande.statut))}>
+                      <span className={cn("shrink-0 rounded-sm border px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wide", statutClasses(demande.statut))}>
                         {statutDemandeLibelle(demande.statut)}
                       </span>
                     </span>
@@ -365,7 +365,7 @@ export function DemandesApp() {
           </div>
           <footer className="flex items-center justify-between border-t border-border px-4 py-3">
             <button type="button" disabled={offset === 0} onClick={() => setOffset((value) => Math.max(0, value - LIMITE))} className="rounded border border-border px-2.5 py-1.5 text-xs disabled:opacity-40">Précédent</button>
-            <span className="text-[10px] text-muted-foreground">Page {Math.floor(offset / LIMITE) + 1}</span>
+            <span className="text-[11px] text-muted-foreground">Page {Math.floor(offset / LIMITE) + 1}</span>
             <button type="button" disabled={offset + LIMITE >= total} onClick={() => setOffset((value) => value + LIMITE)} className="rounded border border-border px-2.5 py-1.5 text-xs disabled:opacity-40">Suivant</button>
           </footer>
         </section>
@@ -376,13 +376,13 @@ export function DemandesApp() {
             <>
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div>
-                  <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-primary">Demande #{detail.id_demande}</p>
+                  <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-primary">Demande #{detail.id_demande}</p>
                   <h2 className="mt-1 text-lg font-semibold">{typeDemandeLibelle(detail.type_demande)} · {objetDemande(detail)}</h2>
                   <p className="mt-1 text-xs text-muted-foreground">
                     Demandée par {detail.nom_demandeur ? `${detail.nom_demandeur} (${detail.demandeur})` : detail.demandeur} le {dateLisible(detail.cree_le)}
                   </p>
                 </div>
-                <span className={cn("rounded-sm border px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wide", statutClasses(detail.statut))}>
+                <span className={cn("rounded-sm border px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wide", statutClasses(detail.statut))}>
                   {statutDemandeLibelle(detail.statut)}
                 </span>
               </div>
@@ -445,7 +445,7 @@ export function DemandesApp() {
               {detail.resultat_execution && Object.keys(detail.resultat_execution).length > 0 && (
                 <details className="mt-5 text-xs">
                   <summary className="cursor-pointer font-medium">Résultat d’exécution</summary>
-                  <pre className="mt-2 max-h-64 overflow-auto rounded border border-border bg-background/60 p-3 font-mono text-[10px]">{JSON.stringify(detail.resultat_execution, null, 2)}</pre>
+                  <pre className="mt-2 max-h-64 overflow-auto rounded border border-border bg-background/60 p-3 font-mono text-[11px]">{JSON.stringify(detail.resultat_execution, null, 2)}</pre>
                 </details>
               )}
 
@@ -474,7 +474,7 @@ export function DemandesApp() {
                     </p>
                   )}
                   <fieldset>
-                    <legend className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">Décision</legend>
+                    <legend className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">Décision</legend>
                     <div className="mt-2 flex flex-wrap gap-2">
                       <button
                         type="button"
@@ -502,7 +502,7 @@ export function DemandesApp() {
                     </label>
                   )}
 
-                  <label className="block text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
+                  <label className="block text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
                     Commentaire de décision {decision === "refuser" ? "(obligatoire)" : "(facultatif)"}
                     <textarea
                       value={commentaire}

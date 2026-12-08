@@ -28,7 +28,7 @@ export function PalierBadge({ palier, corrige = false }: { palier: string; corri
   const cle = corrige ? "corrige" : palier
   return (
     <span
-      className={cn("inline-flex shrink-0 items-center rounded border px-1.5 py-0.5 font-mono text-[10px] uppercase tracking-wide", STYLES[cle] ?? STYLES.non_note)}
+      className={cn("inline-flex shrink-0 items-center rounded border px-1.5 py-0.5 font-mono text-[11px] uppercase tracking-wide", STYLES[cle] ?? STYLES.non_note)}
       data-testid={`palier-${cle}`}
     >
       {LIBELLES[cle] ?? cle}

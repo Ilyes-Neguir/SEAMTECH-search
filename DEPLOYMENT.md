@@ -1,214 +1,38 @@
-# Production deployment runbook
+# Déploiement — options et recommandation
 
-This runbook describes the production Compose stack without selecting a hosting
-provider. It assumes a Linux Docker host or Docker Desktop with Linux containers.
-The production Compose file publishes only the frontend entrypoint; PostgreSQL,
-Redis, API, worker, and scheduler remain on the private Compose network. Put a
-TLS-terminating reverse proxy in front of the frontend for remote access.
+> Prix relevés le 2026-12-08 sur les pages tarifaires des fournisseurs (hors taxes, à revérifier avant commande). Pas de déploiement effectué par ce document : c'est une aide à la décision.
 
-> **Security boundary:** this runbook is operational guidance, not a security
-> certification. Audit approval and a green CI run do not certify the deployment.
-> Never place real client files in CI. Client files already present in Git history
-> remain a separate Phase 7 confidentiality blocker.
+## Ce qu'il faut héberger
 
-## 1. Prerequisites
+La topologie de production (`docker-compose.prod.yml`) comporte six pièces : **frontend** Next.js, **API** FastAPI, **worker** d'import, **PostgreSQL 16 + pgvector**, **Redis**, et un **stockage S3**. Plus une sauvegarde chiffrée vers un second stockage S3 indépendant. Les plafonds mémoire du fichier Compose totalisent environ 12 Go ; l'usage réel au repos est très inférieur, mais l'OCR et l'extraction sont gourmands en pointe.
 
-- Docker Engine with Compose v2, or Docker Desktop using Linux containers.
-- Enough disk for the database, working files, logs, and restore staging; production
-  container limits total about 12 GB RAM. Monitor host disk independently.
-- A hostname and TLS termination if users connect over a network.
-- Two independently provisioned S3-compatible object-store targets: one for
-  application documents and another for backups. Each has a dedicated restricted
-  identity. Do not point the backup target at the application MinIO volume.
-- An independently escrowed GPG encryption passphrase; instructions below.
-- A synthetic or operator-owned corpus directory outside Git.
+Contraintes à respecter quel que soit le choix : connexion TLS, `SEAMTECH_ALLOWED_HOSTS` renseigné, jamais de port base de données ou Redis exposé, secrets hors Git. Le runbook pas à pas est dans [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md).
 
-The registry digest updater is `.github/workflows/pin-image-digests.yml`; it resolves
-manifest-list digests with Docker Buildx and refuses an index that lacks either
-`linux/amd64` or `linux/arm64`. Production Compose builds local PostgreSQL
-and Redis runtime wrappers from these pinned bases (`deploy/postgres.Dockerfile`
-and `deploy/redis.Dockerfile`), applies current OS security updates, and compiles
-the PostgreSQL privilege-drop helper with the pinned Go toolchain. Keep the
-`SEAMTECH_POSTGRES_IMAGE` and `SEAMTECH_REDIS_IMAGE` overrides unset unless you
-have independently built and scanned equivalent images; the standard startup
-command below rebuilds them. CI builds and smoke-tests both target architectures.
+## Options comparées
 
-## 2. Configure secrets and storage
+| | A. VPS unique + Docker Compose | B. Render (services gérés) | C. Poste de l'atelier + tunnel |
+|---|---|---|---|
+| Principe | Un serveur Linux, `docker compose -f docker-compose.prod.yml up`, Caddy ou Cloudflare Tunnel devant | Un service par pièce (web, worker, frontend, Postgres, Key Value) | Le PC de l'atelier héberge la pile ; Cloudflare Tunnel pour l'accès distant |
+| Coût mensuel | **≈ 20 à 40 €** (serveur 8 Go) + stockage S3 (≈ 0 à 5 €) | **≈ 150 $ et plus** (voir détail) | ≈ 0 € |
+| Fidélité au dépôt | Totale : c'est la topologie testée | Partielle : il faut recréer chaque processus à la main ([`docs/DEPLOYMENT_RENDER.md`](docs/DEPLOYMENT_RENDER.md)) | Totale ([`docs/deploiement/poste-atelier.md`](docs/deploiement/poste-atelier.md)) |
+| Effort pour demain | 2 à 3 h si DNS et secrets prêts | 4 h ou plus, plusieurs services à régler | 1 à 2 h |
+| Risque principal | Vous administrez le serveur (mises à jour, sauvegardes) | Coût, et workers/Redis/S3 à configurer à part | PC éteint = service coupé ; pas de redondance |
 
-From the repository root:
+### Détail des coûts
 
-```bash
-cp deploy/.env.production.example deploy/.env.production
-chmod 600 deploy/.env.production
-${EDITOR:-vi} deploy/.env.production
-mkdir -p data logs
-```
+- **Hetzner Cloud** (UE) : le plan 8 Go le moins cher (CX33, ≈ 8,5 €/mois) était **indisponible à la commande** lors du dernier relevé ; le plan 8 Go commandable était le CPX32 à **≈ 35,5 €/mois** (4 vCPU, 160 Go). Plans 4 Go : CPX22 ≈ 19,5 €. Source : [Bitdoze, tarifs 2026](https://www.bitdoze.com/hetzner-cloud-cost-optimized-plans/). La disponibilité change : à vérifier à la commande. Des hébergeurs français (OVHcloud, Scaleway) existent aussi ; leurs prix n'ont pas été relevés ici.
+- **Render** ([tarifs](https://render.com/pricing.md)) : abonnement Pro 25 $ + web 2 Go 25 $ + worker 2 Go 25 $ + frontend 7 à 25 $ + Postgres 2 Go 40 $ (4 Go : 55 $) + Key Value 1 Go 20 $, soit **≈ 140 à 170 $/mois**, avant le stockage S3 et la bande passante.
+- **Cloudflare R2** (stockage S3, sortie gratuite) : 0,0185 $/Go-mois, 10 Go gratuits ([tarifs](https://developers.cloudflare.com/r2/pricing)). Pour quelques dizaines de Go de fiches : moins de 2 $/mois. Le dépôt gère déjà R2 (voir [`docs/DEPLOYMENT_CLOUDFLARE.md`](docs/DEPLOYMENT_CLOUDFLARE.md)).
 
-On Windows PowerShell, use `Copy-Item deploy/.env.production.example
-deploy/.env.production`; protect the file with the account/volume permissions
-appropriate for that machine. Fill every required value in the template. Use
-separate random secrets, and keep `SEAMTECH_UI_PASSWORD` empty unless a temporary
-shared rescue login is deliberately needed. An empty value disables that rescue
-login; named accounts continue to work.
+## Recommandation
 
-Set `SEAMTECH_ALLOWED_HOSTS` to the exact comma-separated DNS names that users
-will send in the HTTP `Host` header. It must be non-empty in production. Set
-`SEAMTECH_WEB_BIND=127.0.0.1` when a reverse proxy on the Docker host connects via
-loopback; for a proxy in another network namespace, use a firewall-restricted
-interface and ensure only that proxy can reach port 3000. Never publish the
-backend, database, or Redis ports.
+**Option A : un VPS de 8 Go en Europe, Docker Compose de production, TLS par Caddy ou Cloudflare Tunnel, documents sur Cloudflare R2, sauvegardes chiffrées vers un second bucket.** C'est la seule option qui déploie exactement la topologie testée par la CI, pour environ un quart du coût de Render.
 
-Provision the application and backup buckets, versioning, and restricted
-identities at their independent endpoints before the first start. The application
-identity must not have access to the backup bucket. The backup identity must not
-have access to the documents bucket or account administration. Keep
-`SEAMTECH_ALLOW_LOCAL_BACKUP=false` in normal production; the explicit local
-backup override is a temporary, logged exception, not a substitute for off-site
-storage.
+Si l'échéance de demain est trop serrée pour administrer un serveur, **l'option C** est acceptable comme démonstration, à condition de ne pas la présenter comme une production.
 
-Generate random secrets on a trusted machine (for example, `openssl rand -hex 32`).
-For the GPG passphrase use a unique, high-entropy value of at least 32 characters;
-never reuse a login or database password.
+## Avant toute mise en ligne
 
-## 3. First start and health checks
-
-Review the fully interpolated production configuration before starting it:
-
-```bash
-docker compose --env-file deploy/.env.production -f docker-compose.prod.yml config --quiet
-docker compose --env-file deploy/.env.production -f docker-compose.prod.yml up -d --build
-docker compose --env-file deploy/.env.production -f docker-compose.prod.yml ps
-```
-
-Wait for `postgres`, `redis`, `web`, `worker`, `sauvegarde`, and `frontend` to be
-healthy. `provisionner-extensions` is a one-shot job and should exit successfully.
-Check logs for a service that is not healthy:
-
-```bash
-docker compose --env-file deploy/.env.production -f docker-compose.prod.yml logs --tail 100
-```
-
-Verify the public frontend health route through the TLS endpoint, or locally at
-`http://127.0.0.1:3000/api/health` when bound to loopback. Confirm an authenticated
-operator can search and that the API/database are not directly reachable from an
-untrusted network.
-
-For the local Docker Desktop development stack (which uses local MinIO, not the
-production off-site configuration), run `deploy/verify-local.sh`. Exact commands:
-
-- **Git Bash**, from the repository root: `bash deploy/verify-local.sh`
-- **PowerShell**, from the repository root with Git for Windows installed:
-  `& 'C:\Program Files\Git\bin\bash.exe' .\deploy\verify-local.sh`
-
-That script builds the locally sourced MinIO image, provisions its local test
-identities, starts the default Compose stack, waits for healthchecks, probes the
-frontend, and leaves containers/volumes running. It does not delete data.
-
-## 4. Create the first named administrator
-
-Production signup is disabled by default. Create the first named `admin` after
-the database and API container are healthy. The CLI prompts for the password on
-standard input; do not put it in command arguments or shell history:
-
-```bash
-docker compose --env-file deploy/.env.production -f docker-compose.prod.yml \
-  exec web python -m seamtech_search.comptes.cli creer \
-  --identifiant admin-initial --nom 'Initial administrator' --role admin
-```
-
-When running non-interactively, pipe a securely read password through standard
-input. Immediately sign in, change the initial password if required, create
-separate nominative accounts with least privilege, and confirm the admin account
-is not used as a shared daily login. Roles are `admin`, `lecture`, `utilisateur`,
-and `approbateur`; the application does not define a combined `staff` role.
-
-## 5. Import archives
-
-Place only authorized archives under the host directory configured by
-`SEAMTECH_CORPUS_HOST_PATH`. Keep that directory outside Git and outside CI. The
-production container mounts it read-only at `/app/donnees/etape0`; the application
-also has its configured working/data paths. Sign in with a nominative account,
-open the import workflow, select a small representative archive first, and wait
-for the durable worker queue to report completion. Check the resulting records,
-attachments, extraction status, and audit log before importing the rest. Never
-interpret queue acceptance as proof that a batch completed.
-
-## 6. Backups, encryption, and recovery
-
-The scheduler writes coordinated database/files manifests, encrypts each object
-client-side with GPG OpenPGP before transfer, and uploads to the independent
-backup endpoint. Automatic retention remains disabled until coordinated restore
-evidence passes. The intended policy is bounded: seven daily and four weekly
-backups after the restore gate is proven. Check `/health`, scheduler logs, remote
-object inventory, and the restore evidence rather than setting a manual proof flag.
-
-### Key custody — unrecoverable if lost
-
-**If `SEAMTECH_BACKUP_ENCRYPTION_KEY` is lost, the encrypted backups cannot be
-recovered.** This implementation uses GPG symmetric encryption: the environment
-value is the decryption passphrase (not an asymmetric GPG keypair). Store it in a
-password manager outside the server and maintain a separate offline recovery
-copy under controlled access. Do not store it in the backup bucket, beside the
-backup disk, in Git, or only on the machine being backed up. Restrict access and
-record who can retrieve it during an incident.
-
-### Prove recovery from a fresh machine
-
-At least once before production launch, and periodically thereafter:
-
-1. Provision a clean machine with Docker/Python/GPG and an empty restore target.
-2. Retrieve the encryption passphrase from the independent password manager; do
-   not copy the original server's `.env` or database directory.
-3. Pull the encrypted backup objects from the backup endpoint to the clean
-   machine. Keep the originals unchanged.
-4. Supply the passphrase through the documented environment/secret input, then
-   run `python -m seamtech_search.sauvegarde restaurer --coordonnee` against
-   the isolated database and files target. The command downloads/decrypts to a
-   private temporary directory and validates manifest hashes before restoring.
-5. Check table/object counts, schema version, sampled file hashes, manifest
-   inventory, and a functional search. Record restore duration and evidence.
-6. Remove temporary plaintext only after the checks pass, using an approved
-   secure-erasure policy for the host/storage medium.
-
-CI exercises the restore path only with generated synthetic data and a CI-only
-key. It is not proof that a production operator has the correct key or credentials.
-
-For an additional copy on a separately mounted disk, configure a provider-neutral
-rclone remote out of band and pull encrypted objects only:
-
-```bash
-SEAMTECH_RCLONE_SOURCE='<remote:path-to-backups>' \
-  scripts/puller_sauvegardes_hors_site.sh /mnt/external-backup
-```
-
-The puller does not copy the decryption key and does not delete remote data.
-
-## 7. Update
-
-Before updating, verify the latest CI result for the exact commit, confirm the
-backup scheduler has produced a recent manifest, and retain a known-good image
-set. Then update the branch/release checkout and apply:
-
-```bash
-git pull --ff-only
-docker compose --env-file deploy/.env.production -f docker-compose.prod.yml \
-  up -d --build --remove-orphans
-docker compose --env-file deploy/.env.production -f docker-compose.prod.yml ps
-```
-
-Review logs and healthchecks, then run a small search/import check. Schema
-migrations are applied by the application startup path; do not independently
-delete database files or volumes.
-
-## 8. Rollback
-
-If the new version fails its health or smoke checks, stop deployment changes and
-revert the source/image selection to the last known-good release. Bring the stack
-back with that exact image set, then re-check health. Do not restore an older
-backup merely to roll back code: schema migrations can be additive and the
-backup may contain newer valid business data. If data restoration is necessary,
-use the coordinated restore procedure into an isolated target first, verify it,
-and obtain an explicit operator decision before replacing production data.
-
-Keep the audit/security journal and backup manifests. Never run `docker compose
-down -v` as a rollback shortcut; it deletes named volumes.
+1. Rendre le dépôt GitHub **privé** et **révoquer** tout jeton ayant figuré dans un document ou un historique.
+2. Confirmer qu'aucun document client réel n'est dans l'historique Git (blocage de confidentialité noté dans [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md)).
+3. Générer des secrets neufs (`openssl rand -hex 32`) pour `SEAMTECH_AUTH_TOKEN`, `SEAMTECH_SESSION_SECRET`, `POSTGRES_PASSWORD`, `REDIS_PASSWORD`.
+4. Après déploiement : `/live` puis `/health` verts, un import de test, une validation, une recherche, une restauration de sauvegarde.

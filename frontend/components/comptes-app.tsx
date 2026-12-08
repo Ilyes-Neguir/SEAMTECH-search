@@ -175,21 +175,21 @@ export function ComptesApp() {
           Le rôle par défaut est volontairement « Lecture seule ». Choisissez explicitement tout rôle plus puissant.
         </p>
         <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
-          <label className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
+          <label className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
             Identifiant
             <input value={identifiant} onChange={(event) => setIdentifiant(event.target.value)} required autoComplete="off" className="mt-1 w-full rounded border border-border bg-input px-2 py-2 text-xs normal-case tracking-normal text-foreground" />
           </label>
-          <label className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
+          <label className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
             Nom
             <input value={nom} onChange={(event) => setNom(event.target.value)} required autoComplete="name" className="mt-1 w-full rounded border border-border bg-input px-2 py-2 text-xs normal-case tracking-normal text-foreground" />
           </label>
-          <label className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
+          <label className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
             Rôle
             <select value={roleCreation} onChange={(event) => setRoleCreation(roleOuLecture(event.target.value))} className="mt-1 w-full rounded border border-border bg-input px-2 py-2 text-xs normal-case tracking-normal text-foreground">
               {ROLES.map((item) => <option key={item} value={item}>{roleLibelle(item)}</option>)}
             </select>
           </label>
-          <label className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground lg:col-span-2">
+          <label className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground lg:col-span-2">
             Mot de passe provisoire
             <input type="password" value={motDePasse} onChange={(event) => setMotDePasse(event.target.value)} required minLength={8} autoComplete="new-password" className="mt-1 w-full rounded border border-border bg-input px-2 py-2 text-xs normal-case tracking-normal text-foreground" />
           </label>
@@ -215,18 +215,18 @@ export function ComptesApp() {
                   <div className="min-w-56 flex-1">
                     <p className="flex flex-wrap items-center gap-2 text-sm font-semibold">
                       {compte.identifiant}
-                      {!compte.actif && <span className="rounded bg-red-500/15 px-1.5 py-0.5 text-[9px] uppercase text-red-200">Désactivé</span>}
-                      {estSoi && <span className="rounded-sm border border-primary/45 px-1.5 py-0.5 text-[9px] uppercase text-foreground">Vous</span>}
+                      {!compte.actif && <span className="rounded bg-red-500/15 px-1.5 py-0.5 text-[11px] uppercase text-red-200">Désactivé</span>}
+                      {estSoi && <span className="rounded-sm border border-primary/45 px-1.5 py-0.5 text-[11px] uppercase text-foreground">Vous</span>}
                     </p>
                     <p className="mt-0.5 text-xs text-muted-foreground">{compte.nom || "Sans nom"} · Créé le {date(compte.cree_le)}</p>
-                    <p className="mt-1 text-[10px] text-muted-foreground">
+                    <p className="mt-1 text-[11px] text-muted-foreground">
                       Dernière connexion : {date(compte.derniere_connexion)}
                       {compte.doit_changer_mot_de_passe ? " · changement de mot de passe requis" : ""}
                     </p>
                   </div>
 
                   <div className="flex flex-wrap items-end gap-2">
-                    <label className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
+                    <label className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
                       Rôle de {compte.identifiant}
                       <select
                         value={choix}
@@ -249,9 +249,9 @@ export function ComptesApp() {
                   </div>
                 </div>
                 {estSoi ? (
-                  <p className="mt-2 text-[10px] text-muted-foreground">Vous ne pouvez pas changer votre propre rôle depuis cette session : demandez à un autre admin.</p>
+                  <p className="mt-2 text-[11px] text-muted-foreground">Vous ne pouvez pas changer votre propre rôle depuis cette session : demandez à un autre admin.</p>
                 ) : choix !== compte.role ? (
-                  <p className="texte-attention mt-2 text-[10px]" role="alert">
+                  <p className="texte-attention mt-2 text-[11px]" role="alert">
                     Attention : appliquer ce changement déconnectera immédiatement {compte.identifiant} sur tous ses postes.
                   </p>
                 ) : null}

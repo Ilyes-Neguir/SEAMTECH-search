@@ -182,7 +182,7 @@ function BadgeLiaison({ statut }: { statut: string }) {
   return (
     <span
       className={cn(
-        "inline-block rounded px-1.5 py-0.5 text-[10px] font-semibold",
+        "inline-block rounded px-1.5 py-0.5 text-[11px] font-semibold",
         statut === "lie_automatique" && "bg-emerald-500/20 text-emerald-800 dark:text-emerald-200",
         statut === "lie_humain" && "bg-violet-500/20 text-violet-800 dark:text-violet-200",
         statut === "ambigu" && "badge-attention",
@@ -468,7 +468,7 @@ function ExtractionsAppInterne() {
                   <span className="mt-1 flex flex-wrap gap-1">
                     <BadgeLiaison statut={entree.statut_liaison} />
                     {entree.statut_plausibilite !== "plausible" && (
-                      <span className="inline-block badge-attention rounded px-1.5 py-0.5 text-[10px]">
+                      <span className="inline-block badge-attention rounded px-1.5 py-0.5 text-[11px]">
                         {entree.statut_plausibilite}
                       </span>
                     )}
@@ -673,7 +673,7 @@ function ExtractionsAppInterne() {
                         </span>
                         <span className="flex items-center gap-1">
                           <span
-                            className="max-w-36 truncate font-mono text-[10px] text-muted-foreground"
+                            className="max-w-36 truncate font-mono text-[11px] text-muted-foreground"
                             title={provenance ? `lu : ${provenance.valeur_brute ?? "—"} (page ${provenance.page ?? "?"})` : "provenance inconnue"}
                           >
                             {provenance?.valeur_brute ?? "—"}
@@ -704,7 +704,7 @@ function ExtractionsAppInterne() {
                             <button
                               key={suggestion.valeur_corrigee}
                               type="button"
-                              className="flex items-center gap-0.5 rounded bg-sky-500/20 px-1.5 py-0.5 text-[10px]"
+                              className="flex items-center gap-0.5 rounded bg-sky-500/20 px-1.5 py-0.5 text-[11px]"
                               title="Motif appris localement : déjà corrigé ainsi — à vous de confirmer."
                               data-testid="suggestion-motif"
                               onClick={() => setBrouillons((b) => ({ ...b, [champInfo.nom]: suggestion.valeur_corrigee }))}

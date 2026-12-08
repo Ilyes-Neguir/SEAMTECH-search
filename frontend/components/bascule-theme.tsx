@@ -35,7 +35,7 @@ export function BasculeTheme() {
       aria-label="Basculer entre le quart de jour et le quart de nuit"
       aria-pressed={nuit === null ? undefined : nuit}
       title="Quart de jour / quart de nuit"
-      className="flex shrink-0 items-center gap-1.5 rounded-sm border border-border px-2.5 py-1 text-[10px] font-medium text-muted-foreground transition-colors hover:border-primary/60 hover:text-foreground"
+      className="flex shrink-0 items-center gap-1.5 rounded-sm border border-border px-2.5 py-1 text-[11px] font-medium text-muted-foreground transition-colors hover:border-primary/60 hover:text-foreground"
     >
       <Sun className="size-3.5 dark:hidden" aria-hidden />
       <MoonStar className="hidden size-3.5 dark:block" aria-hidden />

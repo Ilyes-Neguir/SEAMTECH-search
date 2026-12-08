@@ -84,7 +84,7 @@ export function PreviewPanel({ result, onClose }: PreviewPanelProps) {
 function Meta({ label, value }: { label: string; value: string }) {
   return (
     <div className="bg-card p-3">
-      <p className="text-[10px] uppercase tracking-wide text-muted-foreground">{label}</p>
+      <p className="text-[11px] uppercase tracking-wide text-muted-foreground">{label}</p>
       <p className="mt-0.5 text-xs text-foreground">{value}</p>
     </div>
   )
