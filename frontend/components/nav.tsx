@@ -238,9 +238,11 @@ export function Nav() {
         </div>
         <div className="space-y-2 border-t border-border p-3">
           {identite}
+          {/* La cloche vit dans la barre haute, présente sur toutes les
+              largeurs : une seule instance dans le DOM, sinon
+              getByTestId('notifications-bell') devient ambigu. */}
           <div className="flex items-center justify-between gap-2">
             <BasculeTheme />
-            <NotificationsBell />
           </div>
           <div className="flex flex-col items-stretch gap-1">
             <SignOutButton />
