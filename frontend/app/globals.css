@@ -55,20 +55,20 @@
 
 :root {
   color-scheme: light;
-  --background: #f6f1e6;
-  --foreground: #152730;
-  --card: #fbf8f0;
-  --card-foreground: #152730;
-  --popover: #fbf8f0;
-  --popover-foreground: #152730;
-  --primary: #8f5c07;
+  --background: #edf5f3;
+  --foreground: #0a2230;
+  --card: #fbfefd;
+  --card-foreground: #0a2230;
+  --popover: #fbfefd;
+  --popover-foreground: #0a2230;
+  --primary: #006b66;
   --primary-foreground: #ffffff;
-  --secondary: #eae1cd;
-  --secondary-foreground: #26343a;
-  --muted: #efe9da;
-  --muted-foreground: #4f616b;
-  --accent: #eadfc6;
-  --accent-foreground: #152730;
+  --secondary: #dcebe8;
+  --secondary-foreground: #12303c;
+  --muted: #e3efec;
+  --muted-foreground: #42606b;
+  --accent: #d3eae6;
+  --accent-foreground: #0a2230;
   --destructive: #b3261e;
   --success: #1e7a4c;
   --success-texte: #14532d;
@@ -78,30 +78,30 @@
   --info-texte: #1e40af;
   --corrige: #7c3aed;
   --corrige-texte: #6d28d9;
-  --chart-2: #2e6f8e;
-  --border: rgba(21, 39, 48, 0.14);
-  --input: rgba(21, 39, 48, 0.24);
-  --ring: #8f5c07;
+  --chart-2: #0f7a96;
+  --border: rgba(10, 34, 48, 0.14);
+  --input: rgba(10, 34, 48, 0.26);
+  --ring: #006b66;
   --radius: 0.25rem;
 }
 
 .dark {
   color-scheme: dark;
-  --background: #08111a;
-  --foreground: #e8eef2;
-  --card: #0d1823;
-  --card-foreground: #e8eef2;
-  --popover: #122030;
-  --popover-foreground: #e8eef2;
-  --primary: #f2a93b;
-  --primary-foreground: #1a1204;
-  --secondary: #122030;
-  --secondary-foreground: #e8eef2;
-  --muted: #0a141e;
-  --muted-foreground: #7c8b97;
-  --accent: #122030;
-  --accent-foreground: #e8eef2;
-  --destructive: #e5604d;
+  --background: #050d16;
+  --foreground: #e9f4f3;
+  --card: #0a1623;
+  --card-foreground: #e9f4f3;
+  --popover: #0f1f30;
+  --popover-foreground: #e9f4f3;
+  --primary: #2ee6cf;
+  --primary-foreground: #021a17;
+  --secondary: #0f1f30;
+  --secondary-foreground: #e9f4f3;
+  --muted: #08121c;
+  --muted-foreground: #8aa6b3;
+  --accent: #10283a;
+  --accent-foreground: #e9f4f3;
+  --destructive: #ff6b6b;
   --success: #5fb38a;
   --success-texte: #4cc38a;
   --warning: #e0803a;
@@ -110,10 +110,10 @@
   --info-texte: #93c5fd;
   --corrige: #8b5cf6;
   --corrige-texte: #c4b5fd;
-  --chart-2: #3d8fa8;
-  --border: rgba(214, 226, 236, 0.1);
-  --input: rgba(214, 226, 236, 0.18);
-  --ring: #f2a93b;
+  --chart-2: #38c3e0;
+  --border: rgba(120, 225, 214, 0.14);
+  --input: rgba(150, 225, 220, 0.22);
+  --ring: #2ee6cf;
   --radius: 0.25rem;
 }
 
@@ -123,8 +123,11 @@
 html {
   --sx-rail: 15rem;
   --sx-topbar: 3.5rem;
-  --sx-border-strong: rgba(21, 39, 48, 0.24);
-  --sx-grid-line: rgba(21, 39, 48, 0.055);
+  --sx-border-strong: rgba(10, 34, 48, 0.26);
+  --sx-grid-line: rgba(10, 34, 48, 0.06);
+  --sx-signal: #c27300;
+  --sx-coral: #e0475b;
+  --sx-glow: 0 0 0 1px color-mix(in srgb, var(--primary) 35%, transparent), 0 10px 40px -12px color-mix(in srgb, var(--primary) 45%, transparent);
   --sx-shadow-raised: 0 0 0 1px var(--sx-border-strong), 0 12px 32px -12px rgba(0, 0, 0, 0.28);
   --sx-ease: cubic-bezier(0.2, 0, 0, 1);
   --sx-t-hover: 120ms;
@@ -133,8 +136,11 @@ html {
 }
 
 html.dark {
-  --sx-border-strong: rgba(214, 226, 236, 0.18);
-  --sx-grid-line: rgba(214, 226, 236, 0.06);
+  --sx-border-strong: rgba(120, 225, 214, 0.24);
+  --sx-grid-line: rgba(120, 225, 214, 0.07);
+  --sx-signal: #ffb23e;
+  --sx-coral: #ff6f8a;
+  --sx-glow: 0 0 0 1px color-mix(in srgb, var(--primary) 40%, transparent), 0 0 44px -10px color-mix(in srgb, var(--primary) 55%, transparent);
   --sx-shadow-raised: 0 0 0 1px var(--sx-border-strong), 0 12px 32px -12px rgba(0, 0, 0, 0.6);
 }
 
@@ -504,7 +510,7 @@ html.dark {
      encre de mer la nuit. Le contenu passe par les jetons, donc il suit.
      ---------------------------------------------------------------------- */
   .sx-loft {
-    background-color: #efe8d9;
+    background-color: #e1efec;
     background-image:
       radial-gradient(120% 84% at 50% 0%, color-mix(in srgb, var(--primary) 12%, transparent), transparent 70%),
       linear-gradient(to bottom, transparent 62%, color-mix(in srgb, var(--foreground) 5%, transparent));
@@ -513,7 +519,7 @@ html.dark {
 
   .dark .sx-loft,
   .sx-loft:is(.dark *) {
-    background-color: #08111a;
+    background-color: #040b13;
     background-image:
       radial-gradient(120% 84% at 50% 0%, color-mix(in srgb, var(--primary) 9%, transparent), transparent 72%),
       linear-gradient(to bottom, transparent 58%, rgba(0, 0, 0, 0.42));
@@ -895,4 +901,184 @@ html.dark {
   .sx-skeleton::after {
     animation: none !important;
   }
+}
+
+/* ==========================================================================
+   COUCHE « LARGE » — profondeur, énergie, mouvement.
+   Tout ce qui suit est décoratif ou de retour d'interaction : aucun texte,
+   aucun jeton de texte, aucune mise en page. Les tableaux de données restent
+   à plat (pas d'effet sur les lignes). Le mouvement réduit coupe l'ensemble
+   (règle globale plus haut + garde dédiée en bas de ce bloc).
+   ========================================================================== */
+
+@layer base {
+  /* Aurore de fond : deux foyers de lumière qui dérivent très lentement
+     (transform seul, donc sans repeinte coûteuse). Le quadrillage de dessin
+     reste dessus. */
+  body::after {
+    content: '';
+    position: fixed;
+    inset: -20vmax;
+    z-index: -2;
+    pointer-events: none;
+    background:
+      radial-gradient(38vmax 30vmax at 18% 12%, color-mix(in srgb, var(--primary) 20%, transparent), transparent 70%),
+      radial-gradient(34vmax 28vmax at 88% 8%, color-mix(in srgb, var(--sx-signal) 13%, transparent), transparent 70%),
+      radial-gradient(40vmax 30vmax at 70% 100%, color-mix(in srgb, var(--primary) 12%, transparent), transparent 72%);
+    animation: sx-aurore 46s ease-in-out infinite alternate;
+    will-change: transform;
+  }
+
+  html:not(.dark) body::after {
+    opacity: 0.7;
+  }
+}
+
+@layer components {
+  /* Panneau : surface éclairée par le haut, liseré lumineux au survol. */
+  .sx-panel {
+    background-image: linear-gradient(
+      180deg,
+      color-mix(in srgb, var(--primary) 5%, var(--card)) 0%,
+      var(--card) 42%
+    );
+    box-shadow: 0 1px 0 color-mix(in srgb, var(--foreground) 6%, transparent) inset,
+      0 18px 36px -26px rgba(2, 12, 24, 0.55);
+    border-radius: 6px;
+    animation: sx-rise 520ms var(--sx-ease) both;
+  }
+  .sx-panel:nth-of-type(2) { animation-delay: 70ms; }
+  .sx-panel:nth-of-type(3) { animation-delay: 140ms; }
+  .sx-panel:nth-of-type(n + 4) { animation-delay: 200ms; }
+
+  .sx-hover-panel:hover {
+    border-color: color-mix(in srgb, var(--primary) 55%, transparent);
+    box-shadow: var(--sx-glow);
+    transform: translateY(-2px);
+  }
+
+  /* Le trait sous les titres : une règle qui se trace puis respire. */
+  .sx-rule {
+    inline-size: 56px;
+    block-size: 3px;
+    border-radius: 2px;
+    background: linear-gradient(90deg, var(--primary), var(--sx-signal) 70%, transparent);
+    transform-origin: left center;
+    animation: sx-trace 700ms 120ms var(--sx-ease) both;
+  }
+
+  /* Titres : plus de présence, même lettrage condensé. */
+  .sx-title {
+    font-size: clamp(1.9rem, 1.3rem + 1.8vw, 2.6rem);
+    letter-spacing: 0.1em;
+    text-shadow: 0 0 36px color-mix(in srgb, var(--primary) 28%, transparent);
+  }
+
+  /* En-tête de page : un champ de courbes de niveau en filigrane, qui glisse. */
+  header.relative.mb-6::before {
+    content: '';
+    position: absolute;
+    inset: -1.25rem -2rem -0.5rem 38%;
+    z-index: -1;
+    pointer-events: none;
+    background-image:
+      repeating-radial-gradient(
+        circle at 85% 40%,
+        transparent 0 15px,
+        color-mix(in srgb, var(--primary) 22%, transparent) 15px 16px
+      );
+    -webkit-mask-image: radial-gradient(ellipse 80% 90% at 85% 40%, #000, transparent 72%);
+    mask-image: radial-gradient(ellipse 80% 90% at 85% 40%, #000, transparent 72%);
+    animation: sx-courbes 22s ease-in-out infinite alternate;
+  }
+
+  /* Bouton principal : énergie contenue, reflet qui traverse au survol. */
+  button[data-slot='button'].bg-primary,
+  a[data-slot='button'].bg-primary {
+    position: relative;
+    overflow: hidden;
+    box-shadow: 0 0 0 1px color-mix(in srgb, var(--primary) 70%, #000),
+      0 8px 24px -10px color-mix(in srgb, var(--primary) 70%, transparent);
+  }
+  button[data-slot='button'].bg-primary::after,
+  a[data-slot='button'].bg-primary::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(110deg, transparent 35%, rgba(255, 255, 255, 0.38) 50%, transparent 65%);
+    transform: translateX(-120%);
+    transition: transform 700ms var(--sx-ease);
+    pointer-events: none;
+  }
+  button[data-slot='button'].bg-primary:hover:not(:disabled)::after,
+  a[data-slot='button'].bg-primary:hover::after {
+    transform: translateX(120%);
+  }
+  button[data-slot='button']:active:not(:disabled) {
+    transform: translateY(1px) scale(0.985);
+  }
+
+  /* Champs : au focus, le champ s'éclaire d'un halo. */
+  input[data-slot='input']:focus-visible,
+  select:focus-visible,
+  textarea:focus-visible {
+    box-shadow: 0 0 0 4px color-mix(in srgb, var(--primary) 20%, transparent);
+  }
+
+  /* Barre de navigation : le lien actif porte une lueur, pas seulement un trait. */
+  .sx-navlink[aria-current='page'] {
+    text-shadow: 0 0 18px color-mix(in srgb, var(--primary) 60%, transparent);
+  }
+  .sx-navlink__trait {
+    height: 3px;
+    border-radius: 2px;
+    background: linear-gradient(90deg, var(--primary), var(--sx-signal));
+    box-shadow: 0 0 14px color-mix(in srgb, var(--primary) 70%, transparent);
+  }
+  .sx-nav-seam {
+    height: 2px;
+    background: linear-gradient(90deg, transparent, var(--primary), var(--sx-signal), var(--primary), transparent);
+    opacity: 0.85;
+  }
+
+  /* Pastille d'état : un point vivant. */
+  [data-slot='statut-vivant'] {
+    animation: sx-pouls 2.4s ease-in-out infinite;
+  }
+}
+
+@keyframes sx-aurore {
+  from { transform: translate3d(-3%, -2%, 0) scale(1); }
+  to   { transform: translate3d(4%, 3%, 0) scale(1.08); }
+}
+@keyframes sx-rise {
+  from { opacity: 0; transform: translateY(14px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+@keyframes sx-trace {
+  from { transform: scaleX(0); }
+  to   { transform: scaleX(1); }
+}
+@keyframes sx-courbes {
+  from { transform: translate3d(0, 0, 0) scale(1); }
+  to   { transform: translate3d(-14px, 8px, 0) scale(1.06); }
+}
+@keyframes sx-pouls {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.45; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body::after,
+  .sx-panel,
+  .sx-rule,
+  header.relative.mb-6::before {
+    animation: none !important;
+  }
+}
+
+/* Fond des champs et sélecteurs : une surface, pas un gris de bordure. Non
+   superposé (hors couche) pour l'emporter sur l'utilitaire `bg-input`. */
+.bg-input {
+  background-color: color-mix(in srgb, var(--foreground) 5%, var(--card));
 }
