@@ -925,8 +925,6 @@ html.dark {
       radial-gradient(38vmax 30vmax at 18% 12%, color-mix(in srgb, var(--primary) 20%, transparent), transparent 70%),
       radial-gradient(34vmax 28vmax at 88% 8%, color-mix(in srgb, var(--sx-signal) 13%, transparent), transparent 70%),
       radial-gradient(40vmax 30vmax at 70% 100%, color-mix(in srgb, var(--primary) 12%, transparent), transparent 72%);
-    animation: sx-aurore 46s ease-in-out infinite alternate;
-    will-change: transform;
   }
 
   html:not(.dark) body::after {
@@ -988,7 +986,6 @@ html.dark {
       );
     -webkit-mask-image: radial-gradient(ellipse 80% 90% at 85% 40%, #000, transparent 72%);
     mask-image: radial-gradient(ellipse 80% 90% at 85% 40%, #000, transparent 72%);
-    animation: sx-courbes 22s ease-in-out infinite alternate;
   }
 
   /* Bouton principal : énergie contenue, reflet qui traverse au survol. */
@@ -1042,10 +1039,6 @@ html.dark {
   }
 }
 
-@keyframes sx-aurore {
-  from { transform: translate3d(-3%, -2%, 0) scale(1); }
-  to   { transform: translate3d(4%, 3%, 0) scale(1.08); }
-}
 @keyframes sx-rise {
   from { opacity: 0; transform: translateY(14px); }
   to   { opacity: 1; transform: translateY(0); }
@@ -1054,20 +1047,14 @@ html.dark {
   from { transform: scaleX(0); }
   to   { transform: scaleX(1); }
 }
-@keyframes sx-courbes {
-  from { transform: translate3d(0, 0, 0) scale(1); }
-  to   { transform: translate3d(-14px, 8px, 0) scale(1.06); }
-}
 @keyframes sx-pouls {
   0%, 100% { opacity: 1; }
   50% { opacity: 0.45; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  body::after,
   .sx-panel,
-  .sx-rule,
-  header.relative.mb-6::before {
+  .sx-rule {
     animation: none !important;
   }
 }
