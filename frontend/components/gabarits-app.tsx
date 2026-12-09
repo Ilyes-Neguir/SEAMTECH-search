@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react"
 import { authedFetch } from "@/lib/authed-fetch"
 import { estAdmin } from "@/lib/roles"
 import { useSession } from "@/lib/use-session"
+import { PageHeader } from "@/components/decor/page-header"
 
 interface Brouillon {
   id_brouillon?: number
@@ -134,10 +135,15 @@ export function GabaritsApp() {
 
   return (
     <div className="space-y-6 p-6" data-testid="gabarits-app">
-      <h1 className="text-xl font-bold">Gabarits — registre versionné + brouillons</h1>
-      <p className="text-xs text-muted-foreground">
-        K.2 : depuis PDF variante inconnue → brouillon (champs, zones page+rectangle, confiance). Opérateur ajuste, prévisualise via viewer, enregistre comme nouvelle version dans registre existant /gabarits/{"{code}"}/versions (pas registre parallèle). Garde-fou: brouillon NON validé ne sert jamais extraction.
-      </p>
+      <PageHeader
+        coord="Pilotage · formulaires"
+        titre="Gabarits — registre versionné + brouillons"
+        sousTitre={
+          <>
+            K.2 : depuis PDF variante inconnue → brouillon (champs, zones page+rectangle, confiance). Opérateur ajuste, prévisualise via viewer, enregistre comme nouvelle version dans registre existant /gabarits/{'{code}'}/versions (pas registre parallèle). Garde-fou: brouillon NON validé ne sert jamais extraction.
+          </>
+        }
+      />
 
       <section className="rounded border p-4">
         <h2 className="font-semibold">Registre gabarits (actifs)</h2>
@@ -191,7 +197,7 @@ export function GabaritsApp() {
               </ul>
               <details className="mt-2">
                 <summary className="cursor-pointer text-xs">Règles JSON</summary>
-                <pre className="mt-1 max-h-64 overflow-auto rounded bg-muted p-2 text-[10px]">{JSON.stringify(brouillonCourant.regles, null, 2)}</pre>
+                <pre className="mt-1 max-h-64 overflow-auto rounded bg-muted p-2 text-[11px]">{JSON.stringify(brouillonCourant.regles, null, 2)}</pre>
               </details>
               <button className="mt-3 rounded bg-green-600 px-3 py-1 text-xs text-white" onClick={publier} data-testid="btn-publier">
                 Publier comme nouvelle version (registre existant)

@@ -662,7 +662,7 @@ function ValidationAppInterne() {
       )}
       {aideRaccourcis && (
         <div role="dialog" aria-modal="true" aria-labelledby="aide-raccourcis-titre" className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4" data-testid="aide-raccourcis">
-          <section className="w-full max-w-md rounded-lg border border-border bg-background p-5 shadow-xl">
+          <section className="w-full max-w-md rounded border border-border bg-background p-5">
             <h2 id="aide-raccourcis-titre" className="text-lg font-semibold">Raccourcis de validation</h2>
             <ul className="mt-3 space-y-2 text-sm">
               <li><kbd>V</kbd> — valider (les anomalies demandent confirmation)</li>
@@ -724,7 +724,7 @@ function ValidationAppInterne() {
                     </span>
                     <span className="block truncate text-muted-foreground">{entree.titre}</span>
                     <span className="sr-only" data-testid="confiance-file">{entree.confiance_min ?? "sans confiance"}</span>
-                    {entree.a_anomalies && <span className="badge-attention mt-1 inline-block rounded px-1.5 py-0.5 text-[10px]">Anomalie à vérifier</span>}
+                    {entree.a_anomalies && <span className="badge-attention mt-1 inline-block rounded px-1.5 py-0.5 text-[11px]">Anomalie à vérifier</span>}
                     {entree.orientations_pdf_mixtes && <span className="badge-attention mt-1 block rounded px-1.5 py-0.5 text-xs">PDF à orientations mixtes : relecture complète nécessaire</span>}
                     {entree.orientations_pdf_non_verifiees && <span className="badge-attention mt-1 block rounded px-1.5 py-0.5 text-xs">Orientation PDF non vérifiée : relecture complète nécessaire</span>}
                     <span className="mt-1 flex flex-wrap gap-1" aria-label="Comptes par palier">
@@ -770,7 +770,7 @@ function ValidationAppInterne() {
           {!codeActif && <p className="p-6 text-sm text-muted-foreground">Choisissez une fiche dans la file.</p>}
           {codeActif && (
             <>
-              <header className="sticky top-0 z-10 flex flex-wrap items-center gap-2 border-b border-border bg-background/95 p-3 backdrop-blur">
+              <header className="sticky top-0 z-10 flex flex-wrap items-center gap-2 border-b border-border bg-background p-3">
                 <h2 className="font-mono text-sm font-bold" data-testid="titre-fiche">
                   {codeActif}
                 </h2>
@@ -923,7 +923,7 @@ function ChampsFiche({
               )}
             </span>
             <span className="flex items-center gap-1">
-              <span className="max-w-40 truncate font-mono text-[10px] text-muted-foreground" title={`valeur brute : ${champ.valeur_brute ?? "—"}`}>
+              <span className="max-w-40 truncate font-mono text-[11px] text-muted-foreground" title={`valeur brute : ${champ.valeur_brute ?? "—"}`}>
                 {champ.valeur_brute ?? "—"}
               </span>
               <PalierBadge palier={palierDeChamp(champ.confiance)} corrige={champ.corrige} />

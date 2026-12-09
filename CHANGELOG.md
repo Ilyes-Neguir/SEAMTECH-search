@@ -1,5 +1,26 @@
 # Changelog
 
+## [Non publié]
+
+### Changé
+- Interface : nouvelle palette (vert lagon + ambre de signal), surfaces éclairées, aurore de fond, courbes de niveau, entrées échelonnées, reflet des boutons.
+- Voile 3D de la connexion : perspective, éclairage par normales, chemins de charge animés.
+- Texte fonctionnel porté à 11 px minimum.
+
+### Corrigé
+- Contraste des libellés de groupe de la navigation (retrait de `opacity-80`).
+- Voile 3D absente en développement (contexte WebGL perdu par StrictMode).
+
+### Dépôt
+- Rapports datés déplacés dans `docs/archive/`, scripts `qa-*.mjs` à chemins en dur supprimés, README restructuré, `CONTRIBUTING.md`, `docs/ARCHITECTURE.md`, `docs/CONFIGURATION.md`, `DEPLOYMENT.md` (options et coûts).
+
+## 2026-12-08 — version 1.0.0 alignée, refonte du frontend, restructuration du dépôt
+
+- **Version** : `pyproject.toml` (0.4.0) et `frontend/package.json` (0.1.0) alignés sur `seamtech_search.__version__` et le tag `v1.0.0` : 1.0.0.
+- **Frontend** : refonte visuelle (routes en bandeau haut, thème, ornements, voile WebGL sur la connexion, matrice de comparaison, états vides et erreurs lisibles). Détail : `docs/REFONTE_RAPPORT_2026-12-08.md`.
+- **Dépôt** : retrait des plans directeurs par lot, des rapports intermédiaires datés, de `deliverables/`, `design-system/`, des notes de travail et des skills d'agents IA (`.agents/`, `AGENTS.md`, `scripts/sync_ecc_skills.*`, `tests/test_ecc_skills.py`). Tout reste dans l'historique Git.
+- **Documentation** : README réorganisé, outils Phase 0 déplacés vers `docs/OUTILS_PHASE0.md`, `docs/STRUCTURE.md` mis à jour.
+
 ## 2026-11-14 — auto-validation par seuil : RG3 est remplacée
 
 **Décision du commanditaire, actée : l'auto-validation existe.** La règle

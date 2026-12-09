@@ -1,6 +1,8 @@
 "use client"
 
 import { useEffect, useState } from "react"
+import { PageHeader } from "@/components/decor/page-header"
+import { erreurLisible } from "@/lib/erreur-lisible"
 
 interface Tableau {
   taux_extraction_auto: {
@@ -104,15 +106,38 @@ export function QualiteApp() {
   }, [])
 
   if (chargement) return <div className="p-6 text-sm text-muted-foreground">Chargement tableau qualité…</div>
-  if (erreur) return <div className="p-6 text-sm text-destructive">Erreur: {erreur}</div>
+  if (erreur)
+    return (
+      <div className="p-6">
+        <div className="sx-diag max-w-xl" role="alert">
+          <svg
+            viewBox="0 0 16 16"
+            aria-hidden="true"
+            className="mt-0.5 size-4 shrink-0 text-destructive"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.4"
+          >
+            <path d="M8 1.8 15 14H1L8 1.8Z" strokeLinejoin="round" />
+            <path d="M8 6.2v3.4" strokeLinecap="round" />
+            <circle cx="8" cy="11.7" r="0.6" fill="currentColor" stroke="none" />
+          </svg>
+          <div className="min-w-0">
+            <p className="sx-diag__code">Flux interrompu</p>
+            <p className="sx-diag__text mt-1">{erreurLisible(erreur)}</p>
+          </div>
+        </div>
+      </div>
+    )
   if (!data) return null
 
   return (
     <div className="space-y-6 p-6" data-testid="qualite-app">
-      <h1 className="text-xl font-bold">Tableau de bord qualité — données réelles</h1>
-      <p className="text-xs text-muted-foreground">
-        Sources : fiche_champ_extrait, fiche_validation, fiche_anomalie, recherche_log, lot_import/dossier. Aucune donnée inventée.
-      </p>
+      <PageHeader
+        coord="Pilotage · indicateurs"
+        titre="Tableau de bord qualité — données réelles"
+        sousTitre="Sources : fiche_champ_extrait, fiche_validation, fiche_anomalie, recherche_log, lot_import/dossier. Aucune donnée inventée."
+      />
 
       <section className="rounded border p-4">
         <h2 className="font-semibold">Taux extraction auto</h2>

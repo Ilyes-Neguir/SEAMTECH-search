@@ -100,7 +100,7 @@ export function ResultItem({ result, selected, onSelect }: ResultItemProps) {
           <h3 className="truncate text-[15px] font-medium text-foreground">{result.name}</h3>
           <MatchBadge type={result.match_type} />
           {extractionLabel(result.extraction_status) && (
-            <span className="texte-attention shrink-0 text-[10px] uppercase tracking-wide">
+            <span className="texte-attention shrink-0 text-[11px] uppercase tracking-wide">
               {extractionLabel(result.extraction_status)}
             </span>
           )}

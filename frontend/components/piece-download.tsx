@@ -176,22 +176,22 @@ export function PieceDownload({
       </button>
 
       {message && (
-        <span className="inline-flex items-center gap-1 text-[10px] text-success" role="status">
+        <span className="inline-flex items-center gap-1 text-[11px] text-success" role="status">
           <CheckCircle2 className="size-3.5" aria-hidden /> {message}
         </span>
       )}
       {erreur && !formulaireOuvert && (
-        <span className="text-[10px] text-destructive" role="alert">{erreur}</span>
+        <span className="text-[11px] text-destructive" role="alert">{erreur}</span>
       )}
 
       {formulaireOuvert && (
         <form
           id={idMotif}
           onSubmit={soumettre}
-          className="w-72 max-w-[80vw] rounded border border-border bg-card p-3 text-left shadow-xl"
+          className="w-72 max-w-[80vw] rounded border border-border bg-card p-3 text-left"
           data-testid={`piece-download-form-${piece.id}`}
         >
-          <label htmlFor={`${idMotif}-champ`} className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
+          <label htmlFor={`${idMotif}-champ`} className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
             Motif du téléchargement
           </label>
           <textarea
@@ -205,19 +205,19 @@ export function PieceDownload({
             className="mt-1 w-full rounded border border-border bg-input px-2 py-1.5 text-xs outline-none focus:border-primary"
             placeholder="Pourquoi ce fichier est-il nécessaire ?"
           />
-          {erreur && <p className="mt-1 text-[10px] text-destructive" role="alert">{erreur}</p>}
+          {erreur && <p className="mt-1 text-[11px] text-destructive" role="alert">{erreur}</p>}
           <div className="mt-2 flex justify-end gap-2">
             <button
               type="button"
               onClick={() => setFormulaireOuvert(false)}
-              className="rounded border border-border px-2 py-1 text-[10px]"
+              className="rounded border border-border px-2 py-1 text-[11px]"
             >
               Annuler
             </button>
             <button
               type="submit"
               disabled={envoi || motif.trim().length < 3}
-              className="inline-flex items-center gap-1 rounded bg-primary px-2 py-1 text-[10px] font-semibold text-primary-foreground disabled:opacity-50"
+              className="inline-flex items-center gap-1 rounded bg-primary px-2 py-1 text-[11px] font-semibold text-primary-foreground disabled:opacity-50"
             >
               <Send className="size-3" aria-hidden /> {envoi ? "Envoi…" : "Envoyer la demande"}
             </button>

@@ -12,6 +12,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { AlertTriangle, Gauge, Info } from "lucide-react"
 import { AccesRefuse } from "@/components/acces-refuse"
+import { CoordLabel } from "@/components/decor/coord-label"
 import { authedFetch } from "@/lib/authed-fetch"
 import { useSession } from "@/lib/use-session"
 import { estApprobateur, type Role } from "@/lib/roles"
@@ -322,11 +323,13 @@ function ConfianceAppInterne({ role }: { role: Role }) {
 
   return (
     <div className="mx-auto max-w-7xl space-y-4 p-4">
-      <header className="flex items-center gap-2">
-        <Gauge className="h-6 w-6" aria-hidden />
+      <header className="flex items-start gap-3">
+        <Gauge className="mt-1 h-6 w-6 shrink-0 text-primary" aria-hidden />
         <div>
-          <h1 className="text-xl font-bold">Confiance de réutilisation</h1>
-          <p className="text-sm text-muted-foreground">
+          <CoordLabel>Atelier · confiance de réutilisation</CoordLabel>
+          <h1 className="sx-title mt-2">Confiance de réutilisation</h1>
+          <span className="sx-rule" aria-hidden="true" />
+          <p className="mt-3 text-sm text-muted-foreground">
             Indice de cohérence robuste (médiane / MAD / IQR) d’une voile face aux voiles du même modèle et du même
             type. Jamais de pourcentage sous 5 échantillons ni sur population hétérogène.
           </p>

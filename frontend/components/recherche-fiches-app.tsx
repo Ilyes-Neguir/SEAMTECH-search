@@ -13,6 +13,7 @@ import { authedFetch } from "@/lib/authed-fetch"
 import { LIBELLES_VALEURS_FACETTES, libelleFiltreActif } from "@/lib/filtres-recherche"
 import { cn } from "@/lib/utils"
 import { AssistantPanneau } from "@/components/assistant-panneau"
+import { PageHeader } from "@/components/decor/page-header"
 
 interface FacetteEntree {
   valeur: string
@@ -328,9 +329,9 @@ function ExtraitDocumentResultat({ fiche }: { fiche: ResultatFiche }) {
       aria-label={`${libelle} pour la fiche ${fiche.code ?? fiche.titre ?? "sans code"}`}
     >
       <div className="flex items-baseline justify-between gap-3">
-        <h3 className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">{libelle}</h3>
+        <h3 className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">{libelle}</h3>
         {extrait.source !== "fiche" && extrait.libelle_source && (
-          <span className="min-w-0 truncate text-[10px] text-muted-foreground" title={extrait.libelle_source}>
+          <span className="min-w-0 truncate text-[11px] text-muted-foreground" title={extrait.libelle_source}>
             {extrait.libelle_source}
           </span>
         )}
@@ -596,6 +597,7 @@ export function RechercheFichesApp({ assistantActif = true }: { assistantActif?:
 
   return (
     <div className="mx-auto w-full max-w-6xl px-4 py-6 sm:px-6" data-testid="recherche-fiches">
+      <PageHeader coord="Explorer · recherche" titre="Recherche" />
       {/* Barre de recherche + tri + copier lien */}
       <form
         className="relative"
@@ -607,7 +609,7 @@ export function RechercheFichesApp({ assistantActif = true }: { assistantActif?:
         }}
       >
         <div className="flex flex-wrap items-center gap-2">
-          <div className="flex flex-1 items-center gap-2 rounded-lg border border-border bg-background px-3 py-2.5 focus-within:border-foreground/40">
+          <div className="flex min-h-12 flex-1 items-center gap-2 rounded-sm border border-input bg-muted px-3 py-2 transition-colors focus-within:border-ring focus-within:outline focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-ring">
             <Search className="size-4 shrink-0 text-muted-foreground" />
             <input
               value={saisie}
@@ -623,7 +625,7 @@ export function RechercheFichesApp({ assistantActif = true }: { assistantActif?:
                 if (e.key === "Escape") setSuggestionsVisibles(false)
               }}
               placeholder="Rechercher une fiche — code, voile, client, matière…"
-              className="w-full bg-transparent text-sm outline-none placeholder:text-muted-foreground"
+              className="w-full bg-transparent font-mono text-base outline-none placeholder:text-muted-foreground"
               data-testid="recherche-saisie"
               /* Un placeholder n'est PAS un nom accessible : il disparaît à la
                  saisie et n'est pas lu de façon fiable. */
@@ -632,7 +634,7 @@ export function RechercheFichesApp({ assistantActif = true }: { assistantActif?:
             />
             <button
               type="submit"
-              className="rounded bg-accent px-3 py-1 text-xs font-medium text-accent-foreground hover:opacity-90"
+              className="rounded-sm bg-primary px-3 py-1.5 text-[0.75rem] font-medium uppercase tracking-[0.06em] text-primary-foreground hover:bg-primary/90"
             >
               Rechercher
             </button>
@@ -643,7 +645,7 @@ export function RechercheFichesApp({ assistantActif = true }: { assistantActif?:
           <select
             value={tri}
             onChange={(e) => changerTri(e.target.value)}
-            className="rounded border border-border bg-input px-2 py-2 text-xs text-foreground"
+            className="h-10 min-w-[10.5rem] rounded border border-border bg-input px-2 text-xs text-foreground"
             data-testid="recherche-tri"
             aria-label="Trier les résultats"
           >
@@ -665,14 +667,14 @@ export function RechercheFichesApp({ assistantActif = true }: { assistantActif?:
         </div>
         {suggestionsVisibles && suggestions.length > 0 && (
           <ul
-            className="absolute z-30 mt-1 max-h-80 w-full overflow-y-auto rounded-lg border border-border bg-background shadow-lg"
+            className="absolute z-30 mt-1 max-h-80 w-full overflow-y-auto rounded-sm border border-border bg-popover text-popover-foreground"
             data-testid="recherche-suggestions"
           >
             {suggestions.map((s) => (
               <li key={`${s.nature}:${s.valeur}`}>
                 <button
                   type="button"
-                  className="flex w-full items-center gap-2 px-3 py-2 text-left text-sm hover:bg-accent/50"
+                  className="flex w-full items-center gap-2 border-l-2 border-transparent px-3 py-2 text-left text-sm text-popover-foreground hover:border-primary hover:bg-accent"
                   onMouseDown={(e) => {
                     e.preventDefault()
                     choisirSuggestion(s.valeur)
@@ -685,7 +687,7 @@ export function RechercheFichesApp({ assistantActif = true }: { assistantActif?:
                       alias : {s.alias}
                     </span>
                   )}
-                  <span className="ml-auto shrink-0 text-[10px] uppercase tracking-wide text-muted-foreground">
+                  <span className="ml-auto shrink-0 text-[11px] uppercase tracking-wide text-muted-foreground">
                     {NATURE_SUGGESTION[s.nature] ?? s.nature}
                     {s.type_correspondance
                       ? ` · ${LIBELLE_CORRESPONDANCE[s.type_correspondance] ?? s.type_correspondance}`
@@ -715,7 +717,7 @@ export function RechercheFichesApp({ assistantActif = true }: { assistantActif?:
               key={cle}
               type="button"
               onClick={() => retirerFiltre(cle)}
-              className="flex items-center gap-1.5 rounded-full border border-border bg-accent/30 px-3 py-1 text-xs"
+              className="flex items-center gap-1.5 rounded-sm border border-border bg-accent/30 px-3 py-1 text-xs"
             >
               <span className="text-muted-foreground">{GROUPE_LIBELLE(cle)} :</span> {libelleFiltreActif(cle, valeur)}
               <X className="size-3" />
@@ -725,7 +727,7 @@ export function RechercheFichesApp({ assistantActif = true }: { assistantActif?:
             <button
               type="button"
               onClick={() => retirerFiltre("inclure_a_valider")}
-              className="flex items-center gap-1.5 rounded-full border border-border bg-accent/30 px-3 py-1 text-xs"
+              className="flex items-center gap-1.5 rounded-sm border border-border bg-accent/30 px-3 py-1 text-xs"
               data-testid="pastille-validees-uniquement"
             >
               <span className="text-muted-foreground">Archive :</span> validées uniquement
@@ -736,7 +738,7 @@ export function RechercheFichesApp({ assistantActif = true }: { assistantActif?:
             <button
               type="button"
               onClick={retirerDimension}
-              className="flex items-center gap-1.5 rounded-full border border-border bg-accent/50 px-3 py-1 text-xs"
+              className="flex items-center gap-1.5 rounded-sm border border-border bg-accent/50 px-3 py-1 text-xs"
               data-testid="filtre-dimension-actif"
             >
               <span className="text-muted-foreground">
@@ -777,7 +779,7 @@ export function RechercheFichesApp({ assistantActif = true }: { assistantActif?:
               />
               <span>Validées uniquement</span>
             </label>
-            <p className="mt-1 px-2 text-[10px] leading-snug text-muted-foreground">
+            <p className="mt-1 px-2 text-[11px] leading-snug text-muted-foreground">
               Les fiches non encore vérifiées apparaissent par défaut, avec un badge « Non vérifiée ».
             </p>
           </div>
@@ -829,7 +831,7 @@ export function RechercheFichesApp({ assistantActif = true }: { assistantActif?:
             </select>
 
             {facetteCoteCourante && (
-              <div className="mb-2 text-[10px] text-muted-foreground">
+              <div className="mb-2 text-[11px] text-muted-foreground">
                 {facetteCoteCourante.effectif} fiches · {facetteCoteCourante.min ?? "–"} – {facetteCoteCourante.max ?? "–"}{" "}
                 {facetteCoteCourante.unite}
               </div>
@@ -939,10 +941,10 @@ export function RechercheFichesApp({ assistantActif = true }: { assistantActif?:
                   {(reponse.modeles_bateaux_detectes ?? []).map((modele) => (
                     <span
                       key={modele.id_modele}
-                      className="rounded-full border border-border bg-accent/30 px-2 py-0.5 text-xs"
+                      className="rounded-sm border border-border bg-accent/30 px-2 py-0.5 text-xs"
                     >
                       {modele.nom_canonique}
-                      <span className="ml-1 text-[10px] uppercase tracking-wide text-muted-foreground">
+                      <span className="ml-1 text-[11px] uppercase tracking-wide text-muted-foreground">
                         {LIBELLE_CORRESPONDANCE[modele.type_correspondance] ?? modele.type_correspondance}
                       </span>
                       {modele.alias && modele.alias !== modele.nom_canonique && (
@@ -975,7 +977,7 @@ export function RechercheFichesApp({ assistantActif = true }: { assistantActif?:
                             de secours). `text-foreground/85` passe largement. */}
                         {fiche.categorie === "accessoire" && (
                           <span
-                            className="shrink-0 rounded-full border border-border bg-muted px-2 py-0.5 text-[10px] font-medium uppercase tracking-wide text-foreground/85"
+                            className="shrink-0 rounded-sm border border-border bg-muted px-2 py-0.5 text-[11px] font-medium uppercase tracking-wide text-foreground/85"
                             data-testid="badge-categorie"
                             title="Fiche d’accessoire (Lot 7) — schéma métier distinct des voiles"
                           >
@@ -984,7 +986,7 @@ export function RechercheFichesApp({ assistantActif = true }: { assistantActif?:
                         )}
                         {fiche.statut === "a_valider" && (
                           <span
-                            className="badge-attention shrink-0 rounded-full px-2 py-0.5 text-[10px] font-medium uppercase tracking-wide"
+                            className="badge-attention shrink-0 rounded-sm px-2 py-0.5 text-[11px] font-medium uppercase tracking-wide"
                             data-testid="badge-non-verifiee"
                             title="Fiche déposée, pas encore vérifiée par un humain"
                           >
@@ -1030,7 +1032,7 @@ export function RechercheFichesApp({ assistantActif = true }: { assistantActif?:
                         {fiche.sources.map((s) => (
                           <span
                             key={s}
-                            className="rounded-full border border-border px-2 py-0.5 text-[10px] uppercase tracking-wide text-muted-foreground"
+                            className="rounded-sm border border-border px-2 py-0.5 text-[11px] uppercase tracking-wide text-muted-foreground"
                           >
                             {LIBELLE_SOURCE[s] ?? s}
                           </span>

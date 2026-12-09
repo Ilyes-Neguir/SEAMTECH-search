@@ -589,7 +589,7 @@ function ImportPanelInterne() {
         <div
           data-testid="drop-zone"
           aria-busy={lectureDepotEnCours}
-          className={`mt-3 rounded-md border border-dashed px-4 py-5 text-center transition-colors ${
+          className={`sx-dropzone sx-corners mt-3 rounded-md border border-dashed px-4 py-5 text-center transition-colors ${
             dragActive ? "border-primary bg-primary/5" : "border-input bg-background/60"
           }`}
           onDragOver={(e) => {

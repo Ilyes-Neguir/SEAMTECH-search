@@ -23,7 +23,7 @@ export function SearchApp() {
   return (
     <div className="flex min-h-dvh flex-col">
       {/* Header */}
-      <header className="sticky top-0 z-20 border-b border-border bg-background/85 backdrop-blur-md">
+      <header className="sticky top-0 z-20 border-b border-border bg-background">
         <div className="mx-auto w-full max-w-6xl px-4 py-4 sm:px-6">
           <div className="flex items-center justify-between gap-4">
             <SeamtechLogo className="h-8 w-auto sm:h-9" />

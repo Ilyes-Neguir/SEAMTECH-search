@@ -8,6 +8,7 @@
 import { useEffect, useState } from "react"
 import { AccessoiresApp } from "@/components/accessoires-app"
 import { ExtractionsApp } from "@/components/extractions-app"
+import { PageHeader } from "@/components/decor/page-header"
 import { cn } from "@/lib/utils"
 
 type Famille = "voiles" | "accessoires"
@@ -30,6 +31,9 @@ export function ExtractionsAccueil() {
 
   return (
     <div>
+      <div className="px-4 pt-5">
+        <PageHeader className="mb-4" coord="Atelier · extractions" titre="Extractions" />
+      </div>
       <nav className="flex gap-1 border-b border-border px-3 pt-2" aria-label="Famille d’extractions">
         {(
           [

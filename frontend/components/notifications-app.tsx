@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react"
 import Link from "next/link"
 import { Bell, CheckCheck, RefreshCw } from "lucide-react"
 import { AccesRefuse } from "@/components/acces-refuse"
+import { CoordLabel } from "@/components/decor/coord-label"
 import {
   chargerNotifications,
   dateLisible,
@@ -95,11 +96,12 @@ export function NotificationsApp() {
     <div className="mx-auto min-h-[calc(100vh-3.5rem)] w-full max-w-4xl p-4 sm:p-6" data-testid="notifications-app">
       <header className="flex flex-wrap items-start justify-between gap-4 border-b border-border pb-4">
         <div>
-          <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-primary">Boîte personnelle</p>
-          <h1 className="mt-1 flex items-center gap-2 text-xl font-semibold">
-            <Bell className="size-5 text-primary" aria-hidden /> Notifications
+          <CoordLabel>Boîte personnelle</CoordLabel>
+          <h1 className="sx-title mt-2 flex items-center gap-2">
+            <Bell className="size-5 shrink-0 text-primary" aria-hidden /> Notifications
           </h1>
-          <p className="mt-1 text-xs text-muted-foreground">
+          <span className="sx-rule" aria-hidden="true" />
+          <p className="mt-3 text-xs text-muted-foreground">
             {nonLues} notification(s) non lue(s). Les nouvelles demandes et décisions apparaissent ici, sans service externe.
           </p>
         </div>
@@ -130,10 +132,10 @@ export function NotificationsApp() {
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-start justify-between gap-2">
                     <h2 className="text-xs font-semibold">{notification.titre}</h2>
-                    <time className="text-[10px] text-muted-foreground">{dateLisible(notification.cree_le)}</time>
+                    <time className="text-[11px] text-muted-foreground">{dateLisible(notification.cree_le)}</time>
                   </div>
                   <p className="mt-1 whitespace-pre-wrap text-[11px] leading-relaxed text-muted-foreground">{notification.message}</p>
-                  <div className="mt-2 flex flex-wrap items-center gap-2 text-[10px] text-muted-foreground">
+                  <div className="mt-2 flex flex-wrap items-center gap-2 text-[11px] text-muted-foreground">
                     {notification.type_demande && <span>{typeDemandeLibelle(notification.type_demande)}</span>}
                     {notification.statut_demande && <span>· {statutDemandeLibelle(notification.statut_demande)}</span>}
                     {notification.code_fiche && <span>· {notification.code_fiche}</span>}
@@ -143,13 +145,13 @@ export function NotificationsApp() {
                       <Link
                         href={`/approvals?id=${notification.id_demande}`}
                         onClick={() => void marquerLue(notification)}
-                        className="rounded border border-border px-2.5 py-1.5 text-[10px] font-medium hover:bg-accent"
+                        className="rounded border border-border px-2.5 py-1.5 text-[11px] font-medium hover:bg-accent"
                       >
                         Ouvrir la demande
                       </Link>
                     )}
                     {!notification.lue && (
-                      <button type="button" onClick={() => void marquerLue(notification)} className="rounded border border-border px-2.5 py-1.5 text-[10px] hover:bg-accent">
+                      <button type="button" onClick={() => void marquerLue(notification)} className="rounded border border-border px-2.5 py-1.5 text-[11px] hover:bg-accent">
                         Marquer comme lue
                       </button>
                     )}

@@ -9,6 +9,7 @@
 import { useCallback, useEffect, useRef, useState } from "react"
 import { AlertTriangle, CheckCircle2, Scale } from "lucide-react"
 import { AccesRefuse } from "@/components/acces-refuse"
+import { CoordLabel } from "@/components/decor/coord-label"
 import { ComparaisonGroupe } from "@/components/comparaison-groupe"
 import { authedFetch } from "@/lib/authed-fetch"
 import { useSession } from "@/lib/use-session"
@@ -221,11 +222,13 @@ function ComparaisonAppInterne() {
 
   return (
     <div className="mx-auto min-h-[calc(100vh-3.5rem)] max-w-6xl p-4">
-      <header className="mb-3 flex items-center gap-2">
-        <Scale className="size-5" aria-hidden />
+      <header className="mb-4 flex items-start gap-3">
+        <Scale className="mt-1 size-5 shrink-0 text-primary" aria-hidden />
         <div>
-          <h1 className="text-base font-semibold">Comparaison de voiles — bloc par bloc</h1>
-          <p className="text-xs text-muted-foreground">
+          <CoordLabel>Atelier · comparaison</CoordLabel>
+          <h1 className="sx-title mt-2">Comparaison de voiles — bloc par bloc</h1>
+          <span className="sx-rule" aria-hidden="true" />
+          <p className="mt-3 text-xs text-muted-foreground">
             Écarts calculés B − A sur les valeurs canoniques vérifiées (corrections d’approbateur
             incluses). Lecture seule : aucun verdict de réutilisation ici.
           </p>

@@ -6,7 +6,9 @@
 import Link from "next/link"
 import { useCallback, useEffect, useState } from "react"
 import { authedFetch } from "@/lib/authed-fetch"
+import { PageHeader } from "@/components/decor/page-header"
 import type { FicheListe } from "@/lib/fiche"
+import { erreurLisible } from "@/lib/erreur-lisible"
 import { cn } from "@/lib/utils"
 
 interface ReponseListe {
@@ -49,8 +51,16 @@ export function DossiersApp() {
 
   return (
     <div className="mx-auto max-w-5xl space-y-4 p-6" data-testid="dossiers-app">
-      <h1 className="text-lg font-bold">Dossiers</h1>
-      {erreur && <p className="text-sm text-destructive">{erreur}</p>}
+      <PageHeader coord="Répertoire · dossiers" titre="Dossiers" />
+      {erreur && (
+        <div className="sx-diag max-w-xl" role="alert">
+          <span className="mt-0.5 size-1.5 shrink-0 rounded-full bg-destructive" aria-hidden="true" />
+          <div className="min-w-0">
+            <p className="sx-diag__code">Flux interrompu</p>
+            <p className="sx-diag__text mt-1">{erreurLisible(erreur)}</p>
+          </div>
+        </div>
+      )}
       {reponse && (
         <>
           <div className="flex flex-wrap gap-2 text-xs" data-testid="facettes">
@@ -100,7 +110,7 @@ export function DossiersApp() {
                     {fiche.bateau_taille ? ` (${fiche.bateau_taille})` : ""}
                   </td>
                   <td className="py-2 pr-3">
-                    <span className={cn("rounded border px-1.5 py-0.5 font-mono text-[10px]", STATUT_STYLE[fiche.statut] ?? "border-border")}>
+                    <span className={cn("rounded border px-1.5 py-0.5 font-mono text-[11px]", STATUT_STYLE[fiche.statut] ?? "border-border")}>
                       {fiche.statut}
                     </span>
                   </td>

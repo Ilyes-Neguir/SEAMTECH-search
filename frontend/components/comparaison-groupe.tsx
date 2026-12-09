@@ -245,7 +245,7 @@ export function ComparaisonGroupe({
                         <span className="font-mono font-semibold">{nomFiche(colonne)}</span>
                       )}
                       {rang === resultat.reference.rang && (
-                        <span className="ml-1 rounded bg-primary/20 px-1 py-0.5 text-[10px] font-semibold">
+                        <span className="ml-1 rounded bg-primary/20 px-1 py-0.5 text-[11px] font-semibold">
                           réf.
                         </span>
                       )}
@@ -299,14 +299,14 @@ export function ComparaisonGroupe({
                                 <>
                                   <span>{typeof valeur === "number" ? formaterNombre(valeur) : String(valeur)}</span>
                                   {ligne.deltas_cm?.[rang] != null && (
-                                    <span className="block text-[10px] text-muted-foreground">
+                                    <span className="block text-[11px] text-muted-foreground">
                                       {formaterSigne(ligne.deltas_cm[rang])} cm
                                     </span>
                                   )}
                                   {ligne.deltas_pct?.[rang] != null && (
                                     <span
                                       className={cn(
-                                        "ml-1 rounded px-1 py-0.5 text-[10px] tabular-nums",
+                                        "ml-1 rounded px-1 py-0.5 text-[11px] tabular-nums",
                                         classeEcart(ligne.deltas_pct[rang]),
                                       )}
                                       data-testid={`ecart-${ligne.champ}-${rang}`}
