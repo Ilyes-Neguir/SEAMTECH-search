@@ -79,6 +79,8 @@ RUN --mount=type=cache,target=/var/cache/apt,id=seamtech-apt-cache,sharing=locke
         gnupg \
         openssl \
         libzstd1 \
+        libc6 \
+        libc-bin \
     && . /etc/os-release \
     && curl -fsSL --retry ${APT_RETRIES} --retry-delay 2 --retry-all-errors \
         https://www.postgresql.org/media/keys/ACCC4CF8.asc \
