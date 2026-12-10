@@ -115,7 +115,7 @@ jobs:
           exit 0
       - name: Conserver les journaux de diagnostic
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: diagnostic-causes-windows
           path: logs/diag-*.log
@@ -656,7 +656,7 @@ jobs:
           if ($LASTEXITCODE -ne 0) { Write-Error "CLI en échec sur Windows" ; exit 1 }
           python -c "from pathlib import Path; p = Path(r'''$dossier''') / 'échéancier.pdf'; p.write_bytes(b'%PDF-1.4 test'); print(p.exists(), p.stat().st_size)"
           if ($LASTEXITCODE -ne 0) { Write-Error "écriture sur chemin accentué en échec" ; exit 1 }
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: preuves-qualification-windows
@@ -837,7 +837,7 @@ jobs:
           exit 0
       - name: Conserver les journaux du diagnostic processus
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: diagnostic-processus-windows
           path: logs/proc-*.log
