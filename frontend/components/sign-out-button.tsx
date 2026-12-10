@@ -2,6 +2,7 @@
 
 import { useState } from "react"
 import { useRouter } from "next/navigation"
+import { LogOut } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { authedFetch } from "@/lib/authed-fetch"
 import { rafraichirSessionGlobale } from "@/lib/use-session"
@@ -33,12 +34,20 @@ function useSignOut(endpoint: "/api/auth/logout" | "/api/auth/logout-all") {
 }
 
 /** Revoke THIS browser session server-side, then return to sign-in. */
-export function SignOutButton() {
+export function SignOutButton({ compact = false }: { compact?: boolean }) {
   const { busy, signOut } = useSignOut("/api/auth/logout")
 
   return (
-    <Button variant="ghost" size="sm" onClick={signOut} disabled={busy} aria-label="Se déconnecter">
-      {busy ? "Déconnexion…" : "Se déconnecter"}
+    <Button
+      variant={compact ? "outline" : "ghost"}
+      size="sm"
+      onClick={signOut}
+      disabled={busy}
+      aria-label="Se déconnecter"
+      title="Se déconnecter"
+    >
+      {compact ? <LogOut className="size-4" aria-hidden="true" /> : null}
+      <span className={compact ? "hidden sm:inline" : undefined}>{busy ? "Déconnexion…" : "Se déconnecter"}</span>
     </Button>
   )
 }

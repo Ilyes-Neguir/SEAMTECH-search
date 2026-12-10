@@ -35,7 +35,7 @@ Deux accents, rien de plus : le **vert lagon** (action, focus, état actif) et l
 
 ## Profondeur et mouvement (v1.1)
 - **Voile 3D** (login) : WebGL brut, perspective réelle, normales calculées, chemins de charge qui rayonnent du point d'écoute, impulsions d'énergie sur les coutures, pivot lissé au pointeur. Repli SVG si pas de WebGL, écran < 1024 px ou mouvement réduit.
-- **Aurore** de fond très lente, **courbes de niveau** en filigrane dans les en-têtes, entrée échelonnée des panneaux, règle de titre qui se trace, reflet sur le bouton principal.
+- **Aurore** de fond statique, **courbes de niveau** en filigrane dans les en-têtes, entrée échelonnée des panneaux, règle de titre qui se trace, reflet sur le bouton principal.
 - Aucun effet sur les tableaux de données.
 
 ## Typographie
